@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atomic — Deterministic Knowledge Graph & MCP Server for Markdown</title>
+  <meta name="description" content="Turn a folder of plain Markdown into a deterministic knowledge graph and local MCP server for Claude Code, Cursor, and humans. No cloud, no vector database." />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-alt: #f3f1ec;
+      --text: #161615;
+      --text-muted: #5a5955;
+      --border: #e2dfd7;
+      --accent: #0f766e;
+      --accent-hover: #0d5e58;
+      --accent-soft: #e6f4f1;
+      --code-bg: #18181b;
+      --code-text: #f4f4f5;
+      --code-muted: #a1a1aa;
+      --code-green: #4ade80;
+      --code-teal: #2dd4bf;
+      --code-amber: #fbbf24;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #111110;
+        --surface: #181817;
+        --surface-alt: #1f1f1d;
+        --text: #f2f1ed;
+        --text-muted: #9e9c95;
+        --border: #2c2b28;
+        --accent: #2dd4bf;
+        --accent-hover: #5eead4;
+        --accent-soft: rgba(45, 212, 191, 0.12);
+        --code-bg: #0c0c0c;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #111110;
+      --surface: #181817;
+      --surface-alt: #1f1f1d;
+      --text: #f2f1ed;
+      --text-muted: #9e9c95;
+      --border: #2c2b28;
+      --accent: #2dd4bf;
+      --accent-hover: #5eead4;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --code-bg: #0c0c0c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .brand {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      display: inline-block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.9rem;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-links a {
+      white-space: nowrap;
+    }
+
+    /* Narrow screens: keep GitHub and the theme button; the page itself scrolls to the rest */
+    @media (max-width: 680px) {
+      .nav-links a[href^="#"] {
+        display: none;
+      }
+    }
+
+    .theme-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--accent);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 4.5rem 0 3.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.2vw, 3.1rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      max-width: 820px;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-sub {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 680px;
+      margin-bottom: 2rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 3rem;
+    }
+
+    .install-box {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid #2e2e32;
+    }
+
+    .install-prompt {
+      color: var(--code-teal);
+      user-select: none;
+    }
+
+    .copy-btn {
+      background: #27272a;
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #3f3f46;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.68rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    /* Split Demo Window */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 820px) {
+      .demo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .window {
+      background: var(--code-bg);
+      border: 1px solid #2b2b30;
+      border-radius: 10px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--code-text);
+    }
+
+    .window-bar {
+      background: #202024;
+      padding: 0.55rem 0.9rem;
+      border-bottom: 1px solid #2b2b30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--code-muted);
+    }
+
+    .dots {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3f3f46;
+    }
+
+    .window-body {
+      padding: 1.1rem 1.15rem;
+      overflow-x: auto;
+    }
+
+    .c-muted { color: var(--code-muted); }
+    .c-teal { color: var(--code-teal); }
+    .c-green { color: var(--code-green); }
+    .c-amber { color: var(--code-amber); }
+
+    /* Sections */
+    section {
+      padding: 4rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: clamp(1.5rem, 3vw, 2.05rem);
+      letter-spacing: -0.02em;
+      font-weight: 750;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-lead {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 680px;
+      margin-bottom: 2.25rem;
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    th.highlight-col {
+      color: var(--accent);
+    }
+
+    /* 3-Column Feature Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 820px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.4rem;
+    }
+
+    .card-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      display: block;
+      font-weight: 600;
+    }
+
+    .card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.55rem;
+      font-weight: 700;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .card code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      background: var(--surface-alt);
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    /* Workflow Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 820px) {
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .step p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .step pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid #2b2b30;
+      overflow-x: auto;
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    /* MCP Quick Setup Box */
+    .mcp-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.6rem;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .mcp-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mcp-box h3 {
+      font-size: 1.2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .mcp-box p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .skill-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.55rem;
+      border-radius: 6px;
+      color: var(--text);
+    }
+
+    .mcp-code {
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid #2b2b30;
+      line-height: 1.55;
+    }
+
+    /* Manifesto */
+    .manifesto {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2rem;
+    }
+
+    .manifesto blockquote {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      letter-spacing: -0.01em;
+    }
+
+    .manifesto p {
+      color: var(--text-muted);
+      max-width: 720px;
+      font-size: 0.96rem;
+    }
+
+    /* Footer */
+    footer {
+      padding: 2.5rem 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+    }
+
+    .footer-links a {
+      color: var(--text-muted);
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-dot"></span>
+        atomic.wiki
+      </a>
+      <nav class="nav-links">
+        <a href="#why">Why Not RAG</a>
+        <a href="#features">Features</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#mcp">MCP Setup</a>
+        <a href="https://github.com/swilleylabs/atomic-wiki" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="themeToggle" aria-label="Toggle color theme">Theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <span class="eyebrow">LOCAL-FIRST CLI &amp; MCP SERVER</span>
+        <h1>Turn plain Markdown into a deterministic knowledge graph for your AI agents.</h1>
+        <p class="hero-sub">
+          <strong>Atomic</strong> indexes your local Markdown notes, resolves <code>[[wiki-links]]</code>, and exposes a read-only MCP server to Claude Code and Cursor. No vector database. No cloud. No lock-in.
+        </p>
+
+        <div class="cta-row">
+          <div class="install-box">
+            <span class="install-prompt">$</span>
+            <code id="installCmd">dotnet tool install --global SwilleyLabs.Atomic</code>
+            <button class="copy-btn" id="copyBtn">Copy</button>
+          </div>
+          <a href="#workflow" class="btn-secondary">Quickstart</a>
+          <a href="https://github.com/swilleylabs/atomic-wiki" target="_blank" rel="noopener" class="btn-secondary">View on GitHub &rarr;</a>
+        </div>
+
+        <div class="demo-grid">
+          <div class="window">
+            <div class="window-bar">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>terminal &mdash; ~/knowledge</span>
+            </div>
+            <div class="window-body">
+              <div><span class="c-teal">$</span> atomic index</div>
+              <div class="c-muted">Indexed 142 notes &middot; 318 links &middot; 0 broken (18ms)</div>
+              <br />
+              <div><span class="c-teal">$</span> atomic search "projections" --explain</div>
+              <div><span class="c-green">[1] Read Models</span> <span class="c-amber">(0.14 &middot; 5 backlinks)</span></div>
+              <div class="c-muted">&nbsp;&nbsp;&nbsp;&nbsp;text 0.09 &times; links 1.54 (5 backlinks) = 0.14</div>
+              <div><span class="c-green">[2] Event Sourcing</span> <span class="c-amber">(0.11 &middot; 8 backlinks)</span></div>
+              <div class="c-muted">&nbsp;&nbsp;&nbsp;&nbsp;text 0.07 &times; links 1.66 (8 backlinks) = 0.11</div>
+            </div>
+          </div>
+
+          <div class="window">
+            <div class="window-bar">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>claude code &mdash; mcp: atomic</span>
+            </div>
+            <div class="window-body">
+              <div><span class="c-teal">&gt;</span> /atomic:ask How do we guarantee event ordering?</div>
+              <br />
+              <div class="c-muted">[mcp] search("event ordering") &rarr; 3 notes</div>
+              <div class="c-muted">[mcp] read_note("orleans-streams")</div>
+              <br />
+              <div>Ordering is guaranteed per stream key using partitioned virtual actors. See <span class="c-amber">[[orleans-streams#ordering]]</span> and <span class="c-amber">[[idempotent-consumers]]</span>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contrast Table -->
+    <section id="why">
+      <div class="container">
+        <h2>Your notes aren't unstructured blobs. Stop treating them like they are.</h2>
+        <p class="section-lead">
+          Vector RAG chops intentional knowledge into noisy chunks and guesses at relevance. Atomic preserves the structure you already wrote.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Typical AI / RAG Tools</th>
+                <th class="highlight-col">Atomic (atomic.wiki)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Retrieval</strong></td>
+                <td>Probabilistic vector similarity returns vaguely related paragraphs.</td>
+                <td>Deterministic keyword, heading, and link-authority ranking.</td>
+              </tr>
+              <tr>
+                <td><strong>Storage</strong></td>
+                <td>Trapped in proprietary SQLite blobs, embeddings, or cloud SaaS.</td>
+                <td>Plain <code>.md</code> files on disk are the single source of truth.</td>
+              </tr>
+              <tr>
+                <td><strong>Infrastructure</strong></td>
+                <td>Requires Python environments, API keys, Docker, or background daemons.</td>
+                <td>Zero network calls. Delete <code>.atomic/</code> and rebuild in milliseconds.</td>
+              </tr>
+              <tr>
+                <td><strong>Explainability</strong></td>
+                <td>Opaque cosine-similarity scores you cannot inspect or debug.</td>
+                <td>Inspect exact math with <code>--explain</code> and audit links with <code>atomic doctor</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="container">
+        <h2>Built as infrastructure, not another note app.</h2>
+        <p class="section-lead">
+          Keep writing in VS Code, Neovim, or Obsidian. Atomic derives search, graph intelligence, and agent tools underneath.
+        </p>
+
+        <div class="cards-grid">
+          <div class="card">
+            <span class="card-tag">01 / AGENT PROTOCOL</span>
+            <h3>Read-Only MCP Server</h3>
+            <p>
+              Run <code>atomic mcp</code> over stdio to give Claude Code, Claude Desktop, or Cursor deterministic tools to search, read notes, and traverse links without mutating your vault.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">02 / GRAPH INTEGRITY</span>
+            <h3>Deterministic Link Resolution</h3>
+            <p>
+              Resolves <code>[[wiki-links]]</code> by permanent ID, alias, path, or title. Flags broken links, ambiguous targets, and orphan notes via <code>atomic doctor</code>.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">03 / ZERO-SERVER HTML</span>
+            <h3>Instant Static Wiki</h3>
+            <p>
+              Run <code>atomic site --open</code> to compile your notes into clean, hyperlinked HTML pages straight from disk with backlinks, tags, and dark mode.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workflow -->
+    <section id="workflow">
+      <div class="container">
+        <h2>Three commands from plain text to agent memory.</h2>
+        <p class="section-lead">
+          Everything derived lives inside <code>.atomic/</code>. Delete it anytime and rebuild from your Markdown files.
+        </p>
+
+        <div class="steps-grid">
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">1</span>
+              <span>Write anywhere</span>
+            </div>
+            <p>Create atomic notes in your favorite editor using standard wiki-links.</p>
+            <pre># Event Sourcing
+
+Store state changes as an immutable log.
+See [[orleans-streams#ordering]] for
+partitioned delivery guarantees.</pre>
+          </div>
+
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">2</span>
+              <span>Index locally</span>
+            </div>
+            <p>Watch your folder to keep the search index, graph, and static pages synced.</p>
+            <pre>$ atomic init
+$ atomic watch --site
+
+Watching ~/knowledge...
+Indexed 142 notes (0 broken links).</pre>
+          </div>
+
+          <div class="step">
+            <div class="step-header">
+              <span class="step-num">3</span>
+              <span>Query via CLI or AI</span>
+            </div>
+            <p>Search with field prefixes, stem matching, and backlink authority.</p>
+            <pre>$ atomic search "Title:event AND ordering"
+
+[1] Event Sourcing (0.21)
+[2] Orleans Streams (0.17)</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MCP Setup -->
+    <section id="mcp">
+      <div class="container">
+        <div class="mcp-box">
+          <div>
+            <h3>Connect to Claude Code in one line</h3>
+            <p>
+              Register <code>atomic mcp</code> as a local user server. Pair it with the Atomic plugin for built-in workflows that cite your notes and suggest missing links.
+            </p>
+            <div class="skill-pills">
+              <span class="pill">/atomic:ask</span>
+              <span class="pill">/atomic:suggest-links</span>
+              <span class="pill">/atomic:capture</span>
+              <span class="pill">/atomic:health</span>
+            </div>
+          </div>
+
+          <pre class="mcp-code"><span class="c-muted"># Add read-only MCP server to Claude Code</span>
+claude mcp add --scope user atomic   -- atomic mcp --root ~/knowledge</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Manifesto -->
+    <section>
+      <div class="container">
+        <div class="manifesto">
+          <blockquote>Notes are inert. Knowledge emerges only when indexed, linked, and queried.</blockquote>
+          <p>
+            Atomic is intentionally opinionated and built to outlive any app. Your notes stay in plain Markdown on your disk. If you stop using Atomic ten years from now, every single file and link still opens anywhere.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>atomic.wiki</strong> &middot; MIT License &middot; Built by SwilleyLabs</div>
+      <div class="footer-links">
+        <a href="https://github.com/swilleylabs/atomic-wiki" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/swilleylabs/atomic-wiki#commands" target="_blank" rel="noopener">CLI Docs</a>
+        <a href="https://github.com/swilleylabs/atomic-wiki#using-atomic-with-claude-code" target="_blank" rel="noopener">MCP Guide</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const copyBtn = document.getElementById('copyBtn');
+    const installCmd = document.getElementById('installCmd');
+
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(installCmd.textContent.trim()).then(() => {
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1800);
+      });
+    });
+
+    const themeToggle = document.getElementById('themeToggle');
+    const root = document.documentElement;
+
+    themeToggle.addEventListener('click', () => {
+      const current = root.getAttribute('data-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      if (!current) {
+        root.setAttribute('data-theme', prefersDark ? 'light' : 'dark');
+      } else {
+        root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+      }
+    });
+  </script>
+</body>
+</html>
