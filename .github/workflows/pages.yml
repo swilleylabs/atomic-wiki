@@ -1,0 +1,50 @@
+name: Deploy Site
+
+# Publishes the site/ folder to GitHub Pages at https://atomic.wiki when it changes on main.
+#
+# Needs, in the repository's Settings > Pages: Source set to "GitHub Actions", and the
+# custom domain set to atomic.wiki. The domain lives there, not in a CNAME file, which
+# GitHub ignores when a workflow does the deploying.
+# https://docs.github.com/pages/configuring-a-custom-domain-for-your-github-pages-site
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'site/**'
+      - .github/workflows/pages.yml
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write # lets deploy-pages prove which workflow the deployment came from
+
+# One deployment at a time; let a running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Configure Pages
+      uses: actions/configure-pages@v6
+
+    - name: Upload site
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: site
+
+    - name: Deploy
+      id: deployment
+      uses: actions/deploy-pages@v5
