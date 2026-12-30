@@ -22,6 +22,17 @@
         <RollForward>Major</RollForward>
     </PropertyGroup>
 
+    <!-- The standalone `atomic` binary, which needs no .NET installed:
+           dotnet publish src/Atomic.Cli -c Release -r osx-arm64 -p:PublishSingleFile=true
+         Not trimmed or AOT-compiled: JSON, YAML, and command-line parsing use reflection.
+         Don't list RuntimeIdentifiers here; that splits the .NET tool into a package per platform. -->
+    <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+        <SelfContained>true</SelfContained>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+        <!-- Without this, the binary crashes at startup on Linux machines that don't have libicu. -->
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
     <ItemGroup>
       <PackageReference Include="CommandLineParser" Version="2.9.1" />
     </ItemGroup>
