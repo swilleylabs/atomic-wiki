@@ -1,85 +1,40 @@
 # Atomic
 
-**Atomic** is a local-first knowledge system that treats your markdown files as a **corpus**, not a wiki or note-taking app.
+**Turn a folder of plain Markdown into a deterministic knowledge graph and local MCP server for AI agents.**
 
-You write notes in your editor.
-Atomic derives intelligence from them.
+No vector database. No cloud sync. No proprietary lock-in.
 
-Website: [atomic.wiki](https://atomic.wiki)
-
-No cloud.
-No lock-in.
-No new text editor.
+[atomic.wiki](https://atomic.wiki) · [Quickstart](#getting-started) · [MCP & Claude Code](#using-atomic-with-claude-code) · [CLI Reference](#commands)
 
 ---
 
-## What Atomic Is
+## Why Atomic?
 
-Atomic is a tool for people who already write things down, but struggle to **find what matters later**.
+Most AI knowledge tools chop your notes into arbitrary chunks, stuff them into a vector database, and rely on probabilistic guessing to retrieve context.
 
-It provides:
+**Atomic treats your Markdown files as structured infrastructure.** You write plain `.md` files with standard `[[wiki-links]]` in any editor. Atomic builds a deterministic, link-aware search index and exposes it to **Claude Code, Cursor, and your terminal** via a fast, read-only MCP server.
 
-* Fast, ranked search over your notes, forgiving of word forms and typos
-* Link-aware relevance (what’s central vs incidental)
-* Links, backlinks, and related notes
-* Your notes as web pages to browse, generated from the same files
-* Deterministic, rebuildable indexes
-* A read-only [MCP](https://modelcontextprotocol.io) server, so AI clients like Claude Code can search and read your notes
-* A clear separation between *writing* and *understanding*
-
-Atomic assumes:
-
-* Files are the source of truth
-* Intelligence is derived, not stored
-* You may delete all indexes and rebuild everything at any time
-
----
+- **Built for AI Agents:** Connect `atomic mcp` to Claude Code or Cursor so your agent can traverse links, check backlinks, and read exact context—without hallucinating over noisy vector chunks.
+- **Deterministic & Explainable:** Keyword matching (with stemming and typo tolerance) combined with link-authority ranking (`score = text × (1 + 0.3 × ln(1 + backlinks))`). The same query always produces the same result.
+- **Files Over Databases:** Your Markdown files are the single source of truth. Everything in `.atomic/` except your settings is derived and can be deleted and rebuilt from scratch at any time.
+- **Zero Network Calls:** Runs 100% locally. Atomic calls no external APIs, uses no embeddings, and never sends your notes off your machine.
+- **Instant Static Wiki:** Compile your graph into clean, browsable HTML pages straight from disk (`atomic site --open`) with broken-link and orphan detection.
 
 ## What Atomic Is Not
 
 Atomic is **not**:
 
-* A note-taking app
-* A replacement for your editor
-* A second-brain or productivity system
-* A collaborative wiki
-* A plugin platform
+- A replacement for your text editor (keep using VS Code, Neovim, or Obsidian)
+- A cloud note-taking app or collaborative SaaS
+- A probabilistic RAG / vector-embedding pipeline
 
-If you want an all-in-one editor with live graph views, themes, and plugins, tools like Obsidian already do that well.
-
-Atomic is for people who want something **simpler, stricter, and more durable**.
-
----
-
-## Core Principles
-
-* **Local-first**
-  Atomic never sends your notes anywhere. It calls no AI model and makes no network calls. If you connect an AI client through `atomic mcp`, only that client reads your notes, and only the notes it asks for.
-
-* **Files over databases**
-  Markdown files are the source of truth. All derived data can be rebuilt.
-
-* **CLI-first**
-  The CLI defines behavior. Everything else (the MCP server, the HTML pages) is built on the same core.
-
-* **Deterministic behavior**
-  The same corpus and query produce the same results.
-
-* **Opinionated defaults**
-  Fewer knobs. Fewer surprises.
-
----
+If you want a heavy Electron app with themes and community plugins, Obsidian already does that well. **Atomic is for developers who want a fast, deterministic context engine that outlives any app.**
 
 ## Basic Workflow
 
-1. Write notes in your editor (VS Code, Neovim, etc.)
-2. Use simple wiki-style links: `[[event-sourcing]]`
-3. Index the corpus
-4. Search and navigate by relevance and links
-5. Open the right file directly in your editor
-
-Atomic never replaces your writing tools.
-It augments them.
+1. **Write** plain Markdown notes in your favorite editor using `[[wiki-links]]`
+2. **Index** the folder locally with `atomic index` (or `atomic watch`)
+3. **Query** from your terminal (`atomic search`) or let your AI agent traverse the graph via `atomic mcp`
 
 ---
 
@@ -275,6 +230,8 @@ claude mcp add --scope user --env DOTNET_ROOT="$(brew --prefix dotnet)/libexec" 
 ```
 
 Its tools never write anything: `search`, `read_note`, `links`, `backlinks`, `related_notes`, `list_notes`, and `atomic_info` (link health and whether the index is out of date). They read the existing index, so keep it current: run `atomic watch` alongside the server, or `atomic index` after editing.
+
+Atomic itself makes no network calls, but the AI client you connect reads the notes it asks for and may send their text to its model provider.
 
 The [Atomic plugin for Claude Code](plugins/atomic/README.md) adds skills on top of it:
 
