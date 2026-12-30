@@ -8,7 +8,7 @@ using Markdig.Renderers.Html;
 using Markdig.Renderers.Html.Inlines;
 using Markdig.Syntax.Inlines;
 
-namespace Corpus.Core.Site;
+namespace Atomic.Core.Site;
 
 /// <summary>A [[target#anchor|label]] link in rendered markdown. Never created inside code.</summary>
 public sealed class WikiLinkInline : LeafInline

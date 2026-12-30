@@ -1,7 +1,7 @@
-using Corpus.Core;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.IO;
 
-namespace Corpus.Engine.Lucene.Tests;
+namespace Atomic.Engine.Lucene.Tests;
 
 /// <summary>
 /// Exercises the real Lucene index on disk to guard incremental indexing:
@@ -17,7 +17,7 @@ public sealed class LuceneEngineIndexTests : IDisposable
 
     public LuceneEngineIndexTests()
     {
-        _indexPath = Path.Combine(Path.GetTempPath(), "corpus-tests", Guid.NewGuid().ToString("N"));
+        _indexPath = Path.Combine(Path.GetTempPath(), "atomic-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_indexPath);
         _sut = new LuceneEngine(_fileSystem);
     }
@@ -141,7 +141,7 @@ public sealed class LuceneEngineIndexTests : IDisposable
     [Fact]
     public void RemoveMissing_CleansUpAbsolutePathLeftovers()
     {
-        // Notes made by `corpus new` before its path fix were indexed under absolute paths.
+        // Notes made by `atomic new` before its path fix were indexed under absolute paths.
         var absolute = Path.Combine(Path.GetTempPath(), "notes", "Event Sourcing.md");
         IndexIncremental(absolute, "# Event Sourcing\n\nEvents.");
         IndexIncremental("Event Sourcing.md", "# Event Sourcing\n\nEvents.");
@@ -192,8 +192,8 @@ public sealed class LuceneEngineIndexTests : IDisposable
     private bool IndexForced(string path, string markdown) =>
         _sut.Index(CreateDocument(path, markdown), _indexPath, string.Empty);
 
-    private CorpusDocument CreateDocument(string path, string markdown) =>
-        new(path, new CorpusDocumentContent(markdown, _markdownParser));
+    private AtomicDocument CreateDocument(string path, string markdown) =>
+        new(path, new AtomicDocumentContent(markdown, _markdownParser));
 
     private IReadOnlyList<SearchHit> Search(string query) =>
         _sut.Search(new SearchQuery(query), _indexPath);

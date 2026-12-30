@@ -1,4 +1,4 @@
-namespace Corpus.Core.Site;
+namespace Atomic.Core.Site;
 
 /// <summary>
 /// Relative URLs between site pages and back to the notes' own files. Paths here are
@@ -37,7 +37,7 @@ public static class SitePaths
     /// <summary>The URL from a site page to a file in the corpus itself, e.g. an image next to a note.</summary>
     public static string HrefToCorpusFile(string fromPage, string corpusRelativePath)
     {
-        // Up out of the page's folders, then out of site/ and .corpus/ to the corpus root.
+        // Up out of the page's folders, then out of site/ and .atomic/ to the corpus root.
         var ups = Enumerable.Repeat("..", Segments(fromPage).Length - 1 + 2);
         return string.Join('/', ups.Concat(Segments(corpusRelativePath).Select(Escape)));
     }

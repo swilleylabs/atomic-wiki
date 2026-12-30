@@ -1,6 +1,6 @@
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
-/// <summary>Whether a command can be started, the way `corpus open` starts the editor.</summary>
+/// <summary>Whether a command can be started, the way `atomic open` starts the editor.</summary>
 internal static class ExecutableFinder
 {
     public static bool Exists(string command) =>

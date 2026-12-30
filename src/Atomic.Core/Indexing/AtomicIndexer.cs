@@ -1,7 +1,7 @@
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Core.Indexing;
+namespace Atomic.Core.Indexing;
 
 /// <summary>What one indexing pass did. Paths are corpus-relative with '/', sorted.</summary>
 public sealed record IndexResult(
@@ -14,18 +14,18 @@ public sealed record IndexResult(
 }
 
 /// <summary>
-/// One indexing pass over the corpus, shared by `corpus index` and `corpus watch` so
+/// One indexing pass over the corpus, shared by `atomic index` and `atomic watch` so
 /// they always agree: index new and changed notes (unchanged ones are skipped by hash),
 /// remove notes that are gone, and rebuild the link graph from every note.
 /// </summary>
-public sealed class CorpusIndexer(IFileSystem fileSystem, ICorpusEngine engine, IMarkdownParser markdownParser)
+public sealed class AtomicIndexer(IFileSystem fileSystem, IAtomicEngine engine, IMarkdownParser markdownParser)
 {
     /// <param name="force">Delete the index first and re-index every note.</param>
     /// <param name="writeFrontMatter">
-    /// Add front matter to notes that have none, writing the file. `corpus watch` passes
+    /// Add front matter to notes that have none, writing the file. `atomic watch` passes
     /// false so it never changes a file while you may be editing it.
     /// </param>
-    public IndexResult Run(CorpusPathFindResult corpus, bool force, bool writeFrontMatter)
+    public IndexResult Run(AtomicPathFindResult corpus, bool force, bool writeFrontMatter)
     {
         var indexPath = corpus.IndexDir.Path;
         if (force)
@@ -35,7 +35,7 @@ public sealed class CorpusIndexer(IFileSystem fileSystem, ICorpusEngine engine, 
         }
 
         var notePaths = NoteFiles.Find(fileSystem, corpus.Root);
-        var documents = new List<CorpusDocument>(notePaths.Count);
+        var documents = new List<AtomicDocument>(notePaths.Count);
         var indexed = new List<string>();
 
         foreach (var relativePath in notePaths)
@@ -43,7 +43,7 @@ public sealed class CorpusIndexer(IFileSystem fileSystem, ICorpusEngine engine, 
             var fullPath = fileSystem.PathCombine(corpus.Root, relativePath);
             var markdown = fileSystem.ReadAllText(fullPath);
 
-            var document = new CorpusDocument(relativePath, new CorpusDocumentContent(markdown, markdownParser));
+            var document = new AtomicDocument(relativePath, new AtomicDocumentContent(markdown, markdownParser));
             if (document.Content.FrontMatter is null && writeFrontMatter)
                 document = AddFrontMatter(fullPath, relativePath, markdown);
 
@@ -72,14 +72,14 @@ public sealed class CorpusIndexer(IFileSystem fileSystem, ICorpusEngine engine, 
 
     // Writes front matter to the file on disk, but keeps the document keyed by
     // its corpus-relative path like every other indexed document.
-    private CorpusDocument AddFrontMatter(string fullPath, string relativePath, string markdown)
+    private AtomicDocument AddFrontMatter(string fullPath, string relativePath, string markdown)
     {
         var meta = new DocumentMeta
         {
             CreatedAt = fileSystem.GetCreationTime(fullPath)
         };
         var fullMarkdown = markdownParser.Serialize(meta, markdown);
-        var document = new CorpusDocument(relativePath, new CorpusDocumentContent(fullMarkdown, markdownParser));
+        var document = new AtomicDocument(relativePath, new AtomicDocumentContent(fullMarkdown, markdownParser));
 
         fileSystem.WriteAllText(fullPath, document.Content.Value);
         return document;

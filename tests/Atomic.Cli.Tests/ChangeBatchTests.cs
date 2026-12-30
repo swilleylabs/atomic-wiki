@@ -1,6 +1,6 @@
-using Corpus.Cli.Watching;
+using Atomic.Cli.Watching;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public class ChangeBatchTests
 {

@@ -1,8 +1,8 @@
 ﻿using System.Reflection;
-using Corpus.Cli.Commands;
-using Corpus.Core.IO;
+using Atomic.Cli.Commands;
+using Atomic.Core.IO;
 
-namespace Corpus.Cli;
+namespace Atomic.Cli;
 
 public interface ICommandParser
 {
@@ -17,9 +17,9 @@ public class CommandParser(IEnumerable<ICommand> commands, IConsole console) : I
 {
     internal const string HelpText =
         """
-        Corpus: a local-first knowledge system for your markdown notes.
+        Atomic: a local-first knowledge system for your markdown notes.
 
-        Usage: corpus <command> [options]
+        Usage: atomic <command> [options]
 
         Commands:
           init                       Make the current folder a corpus
@@ -41,7 +41,8 @@ public class CommandParser(IEnumerable<ICommand> commands, IConsole console) : I
           -h, --help                 Show this help
           --version                  Show the version
 
-        Docs: https://github.com/swilleylabs/corpus
+        Website: https://atomic.wiki
+        Docs:    https://github.com/swilleylabs/atomic-wiki
         """;
 
     public int Parse(string[] args)
@@ -54,14 +55,14 @@ public class CommandParser(IEnumerable<ICommand> commands, IConsole console) : I
 
         if (args[0] is "--version")
         {
-            console.WriteLine($"corpus {Version}");
+            console.WriteLine($"atomic {Version}");
             return 0;
         }
 
         var command = commands.SingleOrDefault(c => c.Use(args[0]));
         if (command is null)
         {
-            console.WriteLineError($"Unknown command \"{args[0]}\". Run `corpus help` to see the commands.");
+            console.WriteLineError($"Unknown command \"{args[0]}\". Run `atomic help` to see the commands.");
             return 2;
         }
 

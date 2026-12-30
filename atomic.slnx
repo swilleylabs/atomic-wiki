@@ -1,16 +1,16 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Corpus.Application/Corpus.Application.csproj" />
-    <Project Path="src/Corpus.Cli/Corpus.Cli.csproj" />
-    <Project Path="src/Corpus.Core/Corpus.Core.csproj" />
-    <Project Path="src/Corpus.Engine.Lucene/Corpus.Engine.Lucene.csproj" />
-    <Project Path="src/Corpus.Engine/Corpus.Engine.csproj" />
-    <Project Path="src/Corpus.Mcp/Corpus.Mcp.csproj" />
+    <Project Path="src/Atomic.Application/Atomic.Application.csproj" />
+    <Project Path="src/Atomic.Cli/Atomic.Cli.csproj" />
+    <Project Path="src/Atomic.Core/Atomic.Core.csproj" />
+    <Project Path="src/Atomic.Engine.Lucene/Atomic.Engine.Lucene.csproj" />
+    <Project Path="src/Atomic.Engine/Atomic.Engine.csproj" />
+    <Project Path="src/Atomic.Mcp/Atomic.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Corpus.Cli.Tests/Corpus.Cli.Tests.csproj" />
-    <Project Path="tests/Corpus.Core.Tests/Corpus.Core.Tests.csproj" />
-    <Project Path="tests/Corpus.Engine.Lucene.Tests/Corpus.Engine.Lucene.Tests.csproj" />
-    <Project Path="tests/Corpus.Mcp.Tests/Corpus.Mcp.Tests.csproj" />
+    <Project Path="tests/Atomic.Cli.Tests/Atomic.Cli.Tests.csproj" />
+    <Project Path="tests/Atomic.Core.Tests/Atomic.Core.Tests.csproj" />
+    <Project Path="tests/Atomic.Engine.Lucene.Tests/Atomic.Engine.Lucene.Tests.csproj" />
+    <Project Path="tests/Atomic.Mcp.Tests/Atomic.Mcp.Tests.csproj" />
   </Folder>
 </Solution>

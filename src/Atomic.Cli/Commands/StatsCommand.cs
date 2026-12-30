@@ -1,15 +1,15 @@
 using System.Globalization;
-using Corpus.Core;
-using Corpus.Core.Health;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.Health;
+using Atomic.Core.IO;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
-/// <summary>corpus stats: an overview of the corpus. Read-only.</summary>
+/// <summary>atomic stats: an overview of the corpus. Read-only.</summary>
 public class StatsCommand(
     IConsole console,
     IFileSystem fileSystem,
-    ICorpusEngine engine,
+    IAtomicEngine engine,
     IMarkdownParser markdownParser) : ICommand
 {
     private const int TagsShown = 5;
@@ -23,20 +23,20 @@ public class StatsCommand(
     {
         if (args.Length > 1)
         {
-            console.WriteLineError("Usage: corpus stats");
+            console.WriteLineError("Usage: atomic stats");
             return 2;
         }
 
         try
         {
-            var corpus = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+            var corpus = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
             if (corpus is null)
             {
-                console.WriteLineError("No .corpus directory found. Run `corpus init` first.");
+                console.WriteLineError("No .atomic directory found. Run `atomic init` first.");
                 return 3;
             }
 
-            var report = new CorpusHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
+            var report = new AtomicHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
             var notes = report.Notes!;
 
             var folders = notes.FolderCount > 0 ? $" in {notes.FolderCount} folder{Plural(notes.FolderCount)}" : "";
@@ -70,9 +70,9 @@ public class StatsCommand(
     internal static string Index(IndexState index)
     {
         if (!index.Exists)
-            return "not indexed yet. Run `corpus index`";
+            return "not indexed yet. Run `atomic index`";
         if (index.NeedsRebuild)
-            return "built by an older version of Corpus. Run `corpus index`";
+            return "built by an older version of Atomic. Run `atomic index`";
         if (index.UpToDate)
             return $"up to date, last indexed {LocalTime(index.IndexedAtUtc)}";
 
@@ -80,7 +80,7 @@ public class StatsCommand(
         if (index.Changed.Count > 0) parts.Add($"{index.Changed.Count} changed");
         if (index.NotIndexed.Count > 0) parts.Add($"{index.NotIndexed.Count} not indexed");
         if (index.MissingFromDisk.Count > 0) parts.Add($"{index.MissingFromDisk.Count} deleted");
-        return $"out of date ({string.Join(", ", parts)} since {LocalTime(index.IndexedAtUtc)}). Run `corpus index`";
+        return $"out of date ({string.Join(", ", parts)} since {LocalTime(index.IndexedAtUtc)}). Run `atomic index`";
     }
 
     internal static string LocalTime(DateTime? utc) =>

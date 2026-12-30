@@ -2,18 +2,18 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using Corpus.Core.Health;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.Health;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 using Markdig;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace Corpus.Core.Site;
+namespace Atomic.Core.Site;
 
-/// <summary>What `corpus site` wrote. Paths are absolute.</summary>
+/// <summary>What `atomic site` wrote. Paths are absolute.</summary>
 public sealed record SiteResult(
     string OutputPath,
     string IndexPage,
@@ -27,7 +27,7 @@ public sealed record SiteResult(
 /// Reads notes and the index; writes only inside the output folder, updating it in place.
 /// The same corpus always produces the same files.
 /// </summary>
-public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine engine, IMarkdownParser markdownParser)
+public sealed partial class SiteGenerator(IFileSystem fileSystem, IAtomicEngine engine, IMarkdownParser markdownParser)
 {
     public const string SiteDirName = "site";
     private const int RelatedCount = 5;
@@ -38,13 +38,13 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
         .Use<WikiLinkExtension>()
         .Build();
 
-    public static string OutputPath(IFileSystem fileSystem, CorpusPathFindResult corpus) =>
-        fileSystem.PathCombine(corpus.CorpusDir.Path, SiteDirName);
+    public static string OutputPath(IFileSystem fileSystem, AtomicPathFindResult corpus) =>
+        fileSystem.PathCombine(corpus.AtomicDir.Path, SiteDirName);
 
-    public static string IndexPagePath(IFileSystem fileSystem, CorpusPathFindResult corpus) =>
+    public static string IndexPagePath(IFileSystem fileSystem, AtomicPathFindResult corpus) =>
         fileSystem.PathCombine(OutputPath(fileSystem, corpus), "index.html");
 
-    public SiteResult Generate(CorpusPathFindResult corpus, LinkGraph graph, HealthReport health)
+    public SiteResult Generate(AtomicPathFindResult corpus, LinkGraph graph, HealthReport health)
     {
         var output = OutputPath(fileSystem, corpus);
         fileSystem.CreateDirectory(output);
@@ -63,7 +63,7 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
             .ToList();
 
         // Pages are updated in place, not by emptying the folder first, so a browser
-        // refreshing while `corpus watch --site` rebuilds never finds a page missing.
+        // refreshing while `atomic watch --site` rebuilds never finds a page missing.
         var pages = notes.Select(n => n.PagePath)
             .Concat(tags.Select(t => TagPagePath(t.Slug)))
             .Concat([$"{SitePaths.TagsDir}/index.html", "health.html", "index.html", "style.css"]);
@@ -110,7 +110,7 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
         public SiteNote? Find(string path) => _byPath.GetValueOrDefault(LinkGraph.NormalizePath(path));
     }
 
-    private (List<SiteNote> Notes, List<string> Missing) LoadNotes(CorpusPathFindResult corpus, LinkGraph graph)
+    private (List<SiteNote> Notes, List<string> Missing) LoadNotes(AtomicPathFindResult corpus, LinkGraph graph)
     {
         var notes = new List<SiteNote>();
         var missing = new List<string>();
@@ -124,7 +124,7 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
                 continue;
             }
 
-            var content = new CorpusDocumentContent(fileSystem.ReadAllText(fullPath), markdownParser);
+            var content = new AtomicDocumentContent(fileSystem.ReadAllText(fullPath), markdownParser);
             var markdown = content.FrontMatter is null ? content.Value : content.MarkdownBody;
             var document = Markdown.Parse(markdown, Pipeline);
 
@@ -170,7 +170,7 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
 
     // ---- Note pages --------------------------------------------------------------------
 
-    private string NotePage(CorpusPathFindResult corpus, SiteContext site, SiteNote note)
+    private string NotePage(AtomicPathFindResult corpus, SiteContext site, SiteNote note)
     {
         RewriteRelativeLinks(site, note);
 
@@ -262,7 +262,7 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
 
         var target = site.Find(resolution.Path!);
         if (target is null)
-            return new WikiLinkRendering(null, "wikilink broken", $"{resolution.Path} was deleted since the last `corpus index`");
+            return new WikiLinkRendering(null, "wikilink broken", $"{resolution.Path} was deleted since the last `atomic index`");
 
         return WithAnchor(from, target, link.Anchor, SitePaths.Href(from.PagePath, target.PagePath));
     }
@@ -402,7 +402,7 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
         body.Append(index.UpToDate
             ? "<p class=\"ok\">The index is up to date.</p>"
             : $"<p class=\"warn\">The index is out of date: {Count(index.Changed.Count + index.NotIndexed.Count + index.MissingFromDisk.Count, "note")} changed since the last index. " +
-              "Run <code>corpus index</code>, or leave <code>corpus watch</code> running, then <code>corpus site</code> again.</p>");
+              "Run <code>atomic index</code>, or leave <code>atomic watch</code> running, then <code>atomic site</code> again.</p>");
 
         Section(body, "Broken links", "No broken links.",
             health.BrokenLinks.Select(l => $"{NoteLink(page, site.Find(l.Source), l.Source)} <code>{H(l.Raw)}</code>").ToList());
@@ -454,12 +454,12 @@ public sealed partial class SiteGenerator(IFileSystem fileSystem, ICorpusEngine 
             <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{H(title)} · Corpus</title>
+            <title>{H(title)} · Atomic</title>
             <link rel="stylesheet" href="{Link("style.css")}">
             </head>
             <body>
             <header class="site-header">
-            <a class="brand" href="{Link("index.html")}">Corpus</a>
+            <a class="brand" href="{Link("index.html")}">Atomic</a>
             <nav><a href="{Link("index.html")}">Notes</a><a href="{Link($"{SitePaths.TagsDir}/index.html")}">Tags</a><a href="{Link("health.html")}">Health</a></nav>
             </header>
             <main>

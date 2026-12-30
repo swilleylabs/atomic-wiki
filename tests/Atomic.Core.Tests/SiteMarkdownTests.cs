@@ -1,8 +1,8 @@
-using Corpus.Core.Site;
+using Atomic.Core.Site;
 using Markdig;
 using Markdig.Renderers;
 
-namespace Corpus.Core.Tests;
+namespace Atomic.Core.Tests;
 
 public class SitePathsTests
 {

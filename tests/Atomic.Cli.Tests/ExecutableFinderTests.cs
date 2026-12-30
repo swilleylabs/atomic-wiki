@@ -1,6 +1,6 @@
-using Corpus.Cli.Commands;
+using Atomic.Cli.Commands;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public class ExecutableFinderTests
 {

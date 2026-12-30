@@ -3,7 +3,7 @@ using Markdig;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
-namespace Corpus.Core;
+namespace Atomic.Core;
 
 public interface IMarkdownParser
 {

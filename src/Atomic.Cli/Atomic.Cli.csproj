@@ -5,17 +5,17 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <AssemblyName>corpus</AssemblyName>
+        <AssemblyName>atomic</AssemblyName>
     </PropertyGroup>
 
-    <!-- Packed as a .NET tool: installing the SwilleyLabs.Corpus tool globally adds the `corpus` command. -->
+    <!-- Packed as a .NET tool: installing the SwilleyLabs.Atomic tool globally adds the `atomic` command. -->
     <PropertyGroup>
         <PackAsTool>true</PackAsTool>
-        <ToolCommandName>corpus</ToolCommandName>
-        <PackageId>SwilleyLabs.Corpus</PackageId>
+        <ToolCommandName>atomic</ToolCommandName>
+        <PackageId>SwilleyLabs.Atomic</PackageId>
         <Authors>Robert Swilley</Authors>
-        <Description>The corpus command: a local-first knowledge system that indexes your markdown notes for ranked search, [[links]] and backlinks, related notes, health checks, and a read-only MCP server.</Description>
-        <PackageProjectUrl>https://github.com/swilleylabs/corpus</PackageProjectUrl>
+        <Description>The atomic command: a local-first knowledge system that indexes your markdown notes for ranked search, [[links]] and backlinks, related notes, health checks, and a read-only MCP server.</Description>
+        <PackageProjectUrl>https://github.com/swilleylabs/atomic-wiki</PackageProjectUrl>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageTags>knowledge-base;notes;markdown;search;wiki-links;mcp;cli;dotnet-tool</PackageTags>
         <!-- Keep working when only a newer .NET runtime is installed. -->
@@ -27,12 +27,12 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Corpus.Application\Corpus.Application.csproj" />
-      <ProjectReference Include="..\Corpus.Mcp\Corpus.Mcp.csproj" />
+      <ProjectReference Include="..\Atomic.Application\Atomic.Application.csproj" />
+      <ProjectReference Include="..\Atomic.Mcp\Atomic.Mcp.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Corpus.Cli.Tests" />
+        <InternalsVisibleTo Include="Atomic.Cli.Tests" />
     </ItemGroup>
 
 </Project>

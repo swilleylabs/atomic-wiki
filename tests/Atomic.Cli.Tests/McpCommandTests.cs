@@ -1,8 +1,8 @@
-using Corpus.Cli.Commands;
-using Corpus.Core.IO;
+using Atomic.Cli.Commands;
+using Atomic.Core.IO;
 using NSubstitute;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public class McpCommandTests
 {
@@ -27,8 +27,8 @@ public class McpCommandTests
         var result = new McpCommand(fileSystem, error).Execute(args);
 
         Assert.Equal(2, result);
-        Assert.Contains("Usage: corpus mcp", error.ToString());
-        fileSystem.DidNotReceive().FindCorpusRoot(Arg.Any<string>());
+        Assert.Contains("Usage: atomic mcp", error.ToString());
+        fileSystem.DidNotReceive().FindAtomicRoot(Arg.Any<string>());
     }
 
     [Fact]
@@ -50,12 +50,12 @@ public class McpCommandTests
         var error = new StringWriter();
         var fileSystem = Substitute.For<IFileSystem>();
         fileSystem.GetCurrentDirectory().Returns("/somewhere");
-        fileSystem.FindCorpusRoot("/somewhere").Returns((CorpusPathFindResult?)null);
+        fileSystem.FindAtomicRoot("/somewhere").Returns((AtomicPathFindResult?)null);
 
         var result = new McpCommand(fileSystem, error).Execute(["mcp"]);
 
         Assert.Equal(3, result);
-        Assert.Contains("no .corpus directory found from /somewhere", error.ToString());
+        Assert.Contains("no .atomic directory found from /somewhere", error.ToString());
     }
 
     [Fact]
@@ -68,6 +68,6 @@ public class McpCommandTests
 
         new McpCommand(fileSystem, error).Execute(["mcp", "--root", "~/notes"]);
 
-        fileSystem.Received(1).FindCorpusRoot(Path.Combine(home, "notes"));
+        fileSystem.Received(1).FindAtomicRoot(Path.Combine(home, "notes"));
     }
 }

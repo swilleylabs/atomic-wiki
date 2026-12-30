@@ -1,7 +1,7 @@
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 /// <summary>How `index` and `watch` print link counts and broken or ambiguous links.</summary>
 internal static class LinkProblemReport
@@ -25,7 +25,7 @@ internal static class LinkProblemReport
             console.WriteLineWarning(Describe(link));
 
         if (problems.Count > MaxShown)
-            console.WriteLine($"  ...and {problems.Count - MaxShown} more. Run `corpus links <note>` for details.");
+            console.WriteLine($"  ...and {problems.Count - MaxShown} more. Run `atomic links <note>` for details.");
     }
 
     /// <summary>Identifies a problem across passes, to tell which ones are new.</summary>

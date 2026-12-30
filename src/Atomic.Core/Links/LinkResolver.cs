@@ -1,4 +1,4 @@
-namespace Corpus.Core.Links;
+namespace Atomic.Core.Links;
 
 public sealed record LinkResolution(LinkStatus Status, string? Path, IReadOnlyList<string> Candidates)
 {
@@ -8,7 +8,7 @@ public sealed record LinkResolution(LinkStatus Status, string? Path, IReadOnlyLi
 /// <summary>
 /// Resolves a link target to a note. Rules are checked in order and the first
 /// rule with any match wins: stable id, alias, path or filename, title.
-/// More than one match under the winning rule is ambiguous; Corpus never guesses.
+/// More than one match under the winning rule is ambiguous; Atomic never guesses.
 /// </summary>
 public sealed class LinkResolver
 {

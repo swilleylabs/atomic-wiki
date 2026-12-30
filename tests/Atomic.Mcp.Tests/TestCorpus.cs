@@ -1,29 +1,29 @@
-using Corpus.Core;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
-using Corpus.Engine.Lucene;
+using Atomic.Core;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
+using Atomic.Engine.Lucene;
 
-namespace Corpus.Mcp.Tests;
+namespace Atomic.Mcp.Tests;
 
-/// <summary>A real corpus in a temp folder, indexed the same way `corpus index` does it.</summary>
+/// <summary>A real corpus in a temp folder, indexed the same way `atomic index` does it.</summary>
 public sealed class TestCorpus : IDisposable
 {
     private readonly MarkdownParser _parser = new();
 
     // The corpus sits one level inside its own folder so tests can put files
     // just outside the corpus root and still have Dispose clean them up.
-    private readonly string _container = Path.Combine(Path.GetTempPath(), "corpus-mcp-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _container = Path.Combine(Path.GetTempPath(), "atomic-mcp-tests", Guid.NewGuid().ToString("N"));
 
     public TestCorpus()
     {
         Root = Path.Combine(_container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(Root, Constants.CorpusDirName));
-        Corpus = FileSystem.FindCorpusRoot(Root)!;
+        new AtomicInitializer().Initialize(Path.Combine(Root, Constants.AtomicDirName));
+        Corpus = FileSystem.FindAtomicRoot(Root)!;
     }
 
     public string Root { get; }
     public FileSystem FileSystem { get; } = new();
-    public CorpusPathFindResult Corpus { get; }
+    public AtomicPathFindResult Corpus { get; }
     public string GraphPath => Path.Combine(Corpus.IndexDir.Path, Constants.GraphFileName);
 
     public TestCorpus Write(string relativePath, string markdown)
@@ -38,10 +38,10 @@ public sealed class TestCorpus : IDisposable
     {
         var engine = new LuceneEngine(FileSystem);
         var documents = Directory.EnumerateFiles(Root, "*.md", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}{Constants.CorpusDirName}{Path.DirectorySeparatorChar}"))
-            .Select(f => new CorpusDocument(
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}{Constants.AtomicDirName}{Path.DirectorySeparatorChar}"))
+            .Select(f => new AtomicDocument(
                 Path.GetRelativePath(Root, f),
-                new CorpusDocumentContent(File.ReadAllText(f), _parser)))
+                new AtomicDocumentContent(File.ReadAllText(f), _parser)))
             .ToList();
 
         foreach (var document in documents)
@@ -51,7 +51,7 @@ public sealed class TestCorpus : IDisposable
         return this;
     }
 
-    public CorpusTools Tools() => new(Corpus, new LuceneEngine(FileSystem), FileSystem, _parser);
+    public AtomicTools Tools() => new(Corpus, new LuceneEngine(FileSystem), FileSystem, _parser);
 
     /// <summary>Sample notes: links, an alias, tags, a folder, a broken and an ambiguous link.</summary>
     public static TestCorpus Sample() => new TestCorpus()

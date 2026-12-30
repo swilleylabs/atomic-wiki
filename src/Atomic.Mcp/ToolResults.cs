@@ -1,4 +1,4 @@
-namespace Corpus.Mcp;
+namespace Atomic.Mcp;
 
 // Shapes returned to MCP clients as structured JSON. Paths are corpus-relative with '/'.
 
@@ -64,7 +64,7 @@ public sealed record IndexStatus(
     IReadOnlyList<string> MissingFromDisk);
 
 /// <summary>Overview of the corpus. Lists are capped at <c>ListLimit</c>; the counts are not.</summary>
-public sealed record CorpusInfo(
+public sealed record AtomicInfo(
     string Root,
     int NoteCount,
     int ResolvedLinks,

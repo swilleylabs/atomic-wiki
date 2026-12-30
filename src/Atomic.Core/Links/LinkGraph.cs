@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Corpus.Core.Links;
+namespace Atomic.Core.Links;
 
 [JsonConverter(typeof(JsonStringEnumConverter<LinkStatus>))]
 public enum LinkStatus

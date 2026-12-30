@@ -1,25 +1,25 @@
-using Corpus.Core;
-using Corpus.Core.Health;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
-using Corpus.Core.Site;
+using Atomic.Core;
+using Atomic.Core.Health;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
+using Atomic.Core.Site;
 
-namespace Corpus.Engine.Lucene.Tests;
+namespace Atomic.Engine.Lucene.Tests;
 
-/// <summary>`corpus site` output on a real corpus and index.</summary>
+/// <summary>`atomic site` output on a real corpus and index.</summary>
 public sealed class SiteGeneratorTests : IDisposable
 {
-    private readonly string _container = Path.Combine(Path.GetTempPath(), "corpus-site-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _container = Path.Combine(Path.GetTempPath(), "atomic-site-tests", Guid.NewGuid().ToString("N"));
     private readonly FileSystem _fileSystem = new();
     private readonly MarkdownParser _parser = new();
     private readonly LuceneEngine _engine;
-    private readonly CorpusPathFindResult _corpus;
+    private readonly AtomicPathFindResult _corpus;
 
     public SiteGeneratorTests()
     {
         var root = Path.Combine(_container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(root, Constants.CorpusDirName));
-        _corpus = _fileSystem.FindCorpusRoot(root)!;
+        new AtomicInitializer().Initialize(Path.Combine(root, Constants.AtomicDirName));
+        _corpus = _fileSystem.FindAtomicRoot(root)!;
         _engine = new LuceneEngine(_fileSystem);
 
         Write("architecture/Event Sourcing.md",
@@ -117,7 +117,7 @@ public sealed class SiteGeneratorTests : IDisposable
         Assert.Contains("<h2>Related</h2>", aside);
         Assert.Contains("<a class=\"tag\" href=\"../../tags/architecture.html\">architecture</a>", aside);
         Assert.Contains("<a href=\"../../../../architecture/Event%20Sourcing.md\">architecture/Event Sourcing.md</a>", aside);
-        Assert.Contains("<title>Event Sourcing · Corpus</title>", es);
+        Assert.Contains("<title>Event Sourcing · Atomic</title>", es);
         Assert.Contains("<link rel=\"stylesheet\" href=\"../../style.css\">", es);
     }
 
@@ -212,7 +212,7 @@ public sealed class SiteGeneratorTests : IDisposable
 
         Assert.Equal(["architecture/read-models.md"], result.MissingNotes);
         Assert.DoesNotContain("notes/architecture/read-models.html", SiteFiles());
-        Assert.Contains("read-models.md was deleted since the last `corpus index`", Page("notes/architecture/cqrs.html"));
+        Assert.Contains("read-models.md was deleted since the last `atomic index`", Page("notes/architecture/cqrs.html"));
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class SiteGeneratorTests : IDisposable
 
     private SiteResult Generate()
     {
-        var health = new CorpusHealth(_fileSystem, _engine, _parser).Inspect(_corpus, readNotes: true);
+        var health = new AtomicHealth(_fileSystem, _engine, _parser).Inspect(_corpus, readNotes: true);
         return new SiteGenerator(_fileSystem, _engine, _parser).Generate(_corpus, health.Graph!, health);
     }
 
@@ -243,7 +243,7 @@ public sealed class SiteGeneratorTests : IDisposable
     private string Page(string relativePath) => File.ReadAllText(Path.Combine(SiteDir, relativePath));
 
     private void Index() =>
-        new CorpusIndexer(_fileSystem, _engine, _parser).Run(_corpus, force: false, writeFrontMatter: false);
+        new AtomicIndexer(_fileSystem, _engine, _parser).Run(_corpus, force: false, writeFrontMatter: false);
 
     private void Write(string relativePath, string markdown)
     {

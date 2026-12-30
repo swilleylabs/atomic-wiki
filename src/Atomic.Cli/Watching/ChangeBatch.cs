@@ -1,4 +1,4 @@
-namespace Corpus.Cli.Watching;
+namespace Atomic.Cli.Watching;
 
 /// <summary>
 /// Groups bursts of file events into one indexing pass. A pass is due once changes

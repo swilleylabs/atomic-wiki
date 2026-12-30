@@ -1,12 +1,12 @@
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
-/// <summary>corpus backlinks &lt;note&gt;: notes that link to a note.</summary>
+/// <summary>atomic backlinks &lt;note&gt;: notes that link to a note.</summary>
 public class BacklinksCommand(IConsole console, IFileSystem fileSystem) : ICommand
 {
-    private const string Usage = "Usage: corpus backlinks <note | n>";
+    private const string Usage = "Usage: atomic backlinks <note | n>";
 
     public bool Use(string command)
     {
@@ -44,7 +44,7 @@ public class BacklinksCommand(IConsole console, IFileSystem fileSystem) : IComma
                 console.WriteLine("");
             }
 
-            console.WriteLine($"─── {sources.Count} result(s) — use `corpus open <n>` to open ───");
+            console.WriteLine($"─── {sources.Count} result(s) — use `atomic open <n>` to open ───");
             support.SaveResults(corpus, sources.Select(s => s.Path).ToList());
             return 0;
         }

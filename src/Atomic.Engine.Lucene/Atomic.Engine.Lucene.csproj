@@ -4,12 +4,12 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <PackageId>SwilleyLabs.Corpus.Engine.Lucene</PackageId>
-        <AssemblyName>Corpus.Engine.Lucene</AssemblyName>
-        <RootNamespace>Corpus.Engine.Lucene</RootNamespace>
+        <PackageId>SwilleyLabs.Atomic.Engine.Lucene</PackageId>
+        <AssemblyName>Atomic.Engine.Lucene</AssemblyName>
+        <RootNamespace>Atomic.Engine.Lucene</RootNamespace>
         <Authors>Robert Swilley</Authors>
-        <Description>Lucene-based indexing engine for Corpus, providing full-text search and rebuildable indexes over the Corpus domain model.</Description>
-        <PackageProjectUrl>https://github.com/swilleylabs/corpus</PackageProjectUrl>
+        <Description>Lucene-based indexing engine for Atomic, providing full-text search and rebuildable indexes over the Atomic domain model.</Description>
+        <PackageProjectUrl>https://github.com/swilleylabs/atomic-wiki</PackageProjectUrl>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageTags>knowledge-base;notes;search;lucene;local-first;ddd;clean-architecture</PackageTags>
     </PropertyGroup>
@@ -23,10 +23,10 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Corpus.Core\Corpus.Core.csproj" />
+      <ProjectReference Include="..\Atomic.Core\Atomic.Core.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <InternalsVisibleTo Include="Corpus.Engine.Lucene.Tests" />
+        <InternalsVisibleTo Include="Atomic.Engine.Lucene.Tests" />
     </ItemGroup>
 
 </Project>

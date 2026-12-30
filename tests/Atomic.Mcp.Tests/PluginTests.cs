@@ -4,20 +4,20 @@ using System.Text.RegularExpressions;
 using ModelContextProtocol.Server;
 using YamlDotNet.Serialization;
 
-namespace Corpus.Mcp.Tests;
+namespace Atomic.Mcp.Tests;
 
 /// <summary>
-/// Checks the Claude Code plugin in plugins/corpus against the documented plugin and
+/// Checks the Claude Code plugin in plugins/atomic against the documented plugin and
 /// skill rules, and against the MCP server it depends on, so a renamed tool or a
 /// malformed skill fails the build instead of failing silently in Claude Code.
 /// </summary>
 public partial class PluginTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
-    private static readonly string PluginRoot = Path.Combine(RepoRoot, "plugins", "corpus");
+    private static readonly string PluginRoot = Path.Combine(RepoRoot, "plugins", "atomic");
     private static readonly string SkillsRoot = Path.Combine(PluginRoot, "skills");
 
-    // Skills that only read: everything they pre-approve must be a read-only corpus tool.
+    // Skills that only read: everything they pre-approve must be a read-only atomic tool.
     private static readonly string[] ReadOnlySkills = ["ask", "health", "suggest-links"];
 
     private static List<string> SkillNames() =>
@@ -83,29 +83,29 @@ public partial class PluginTests
 
     [Theory]
     [MemberData(nameof(Skills))]
-    public void Skill_OnlyNamesCorpusToolsThatExist(string skill)
+    public void Skill_OnlyNamesAtomicToolsThatExist(string skill)
     {
         var text = File.ReadAllText(SkillPath(skill));
         var serverTools = ServerToolNames();
 
-        var named = CorpusToolReference().Matches(text).Select(m => m.Groups["tool"].Value).Distinct().ToList();
+        var named = AtomicToolReference().Matches(text).Select(m => m.Groups["tool"].Value).Distinct().ToList();
         Assert.NotEmpty(named);
         Assert.All(named, tool => Assert.Contains(tool, serverTools));
     }
 
     [Theory]
     [MemberData(nameof(Skills))]
-    public void Skill_PreApprovesOnlyReadOnlyCorpusTools(string skill)
+    public void Skill_PreApprovesOnlyReadOnlyAtomicTools(string skill)
     {
         var (frontMatter, _, _) = ReadSkill(skill);
         var allowed = frontMatter.GetValueOrDefault("allowed-tools", "")
             .Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
 
         // Writing files (capture) and editing notes (suggest-links) must still prompt the user.
-        Assert.All(allowed, tool => Assert.StartsWith("mcp__corpus__", tool));
+        Assert.All(allowed, tool => Assert.StartsWith("mcp__atomic__", tool));
 
         var readOnlyTools = ServerToolNames(readOnlyOnly: true);
-        Assert.All(allowed, tool => Assert.Contains(tool["mcp__corpus__".Length..], readOnlyTools));
+        Assert.All(allowed, tool => Assert.Contains(tool["mcp__atomic__".Length..], readOnlyTools));
 
         if (ReadOnlySkills.Contains(skill))
             Assert.NotEmpty(allowed);
@@ -116,11 +116,11 @@ public partial class PluginTests
     {
         var readme = File.ReadAllText(Path.Combine(PluginRoot, "README.md"));
 
-        Assert.All(SkillNames(), skill => Assert.Contains($"`/corpus:{skill}`", readme));
+        Assert.All(SkillNames(), skill => Assert.Contains($"`/atomic:{skill}`", readme));
     }
 
     private static HashSet<string> ServerToolNames(bool readOnlyOnly = false) =>
-        typeof(CorpusTools).GetMethods()
+        typeof(AtomicTools).GetMethods()
             .Select(m => m.GetCustomAttribute<McpServerToolAttribute>())
             .Where(a => a is not null && (!readOnlyOnly || a.ReadOnly))
             .Select(a => a!.Name!)
@@ -146,15 +146,15 @@ public partial class PluginTests
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "corpus.slnx")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "atomic.slnx")))
             dir = dir.Parent;
 
-        return dir?.FullName ?? throw new InvalidOperationException("Could not find the repository root (corpus.slnx).");
+        return dir?.FullName ?? throw new InvalidOperationException("Could not find the repository root (atomic.slnx).");
     }
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex KebabCase();
 
-    [GeneratedRegex(@"mcp__corpus__(?<tool>[a-z_]+)")]
-    private static partial Regex CorpusToolReference();
+    [GeneratedRegex(@"mcp__atomic__(?<tool>[a-z_]+)")]
+    private static partial Regex AtomicToolReference();
 }

@@ -1,7 +1,7 @@
-﻿using Corpus.Core.Links;
+﻿using Atomic.Core.Links;
 using Lucene.Net.Documents;
 
-namespace Corpus.Engine.Lucene;
+namespace Atomic.Engine.Lucene;
 
 /// <summary>
 /// One note in the Lucene index. Searchable text is indexed twice: a stemmed field

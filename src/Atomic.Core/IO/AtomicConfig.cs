@@ -1,7 +1,7 @@
-namespace Corpus.Core.IO;
+namespace Atomic.Core.IO;
 
-/// <summary>Reads .corpus/config.toml. Deliberately minimal: flat key = "value" lines.</summary>
-public static class CorpusConfig
+/// <summary>Reads .atomic/config.toml. Deliberately minimal: flat key = "value" lines.</summary>
+public static class AtomicConfig
 {
     /// <summary>The configured `default_editor` command, or null if the file or key is missing.</summary>
     public static string? ReadDefaultEditor(IFileSystem fileSystem, string configPath)

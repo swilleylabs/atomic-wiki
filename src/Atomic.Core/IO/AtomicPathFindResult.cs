@@ -1,14 +1,14 @@
-namespace Corpus.Core.IO;
+namespace Atomic.Core.IO;
 
-public class CorpusPathFindResult
+public class AtomicPathFindResult
 {
     public required string Root { get; init; }
-    public required CorpusDirectory CorpusDir { get; init; }
-    public required CorpusDirectory IndexDir { get; init; }
-    public required CorpusDirectory CacheDir { get; init; }
+    public required AtomicDirectory AtomicDir { get; init; }
+    public required AtomicDirectory IndexDir { get; init; }
+    public required AtomicDirectory CacheDir { get; init; }
 }
 
-public class CorpusDirectory
+public class AtomicDirectory
 {
     public required bool Exists { get; init; }
     public required string Path { get; init; }

@@ -1,15 +1,15 @@
-using Corpus.Cli.Commands;
-using Corpus.Core;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
-using Corpus.Engine.Lucene;
+using Atomic.Cli.Commands;
+using Atomic.Core;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
+using Atomic.Engine.Lucene;
 using NSubstitute;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public sealed class SiteCommandTests : IDisposable
 {
-    private readonly string _container = Path.Combine(Path.GetTempPath(), "corpus-site-command-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _container = Path.Combine(Path.GetTempPath(), "atomic-site-command-tests", Guid.NewGuid().ToString("N"));
     private readonly string _root;
     private readonly FileSystem _realFileSystem = new();
     private readonly IFileSystem _fileSystem;
@@ -21,7 +21,7 @@ public sealed class SiteCommandTests : IDisposable
     public SiteCommandTests()
     {
         _root = Path.Combine(_container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(_root, Constants.CorpusDirName));
+        new AtomicInitializer().Initialize(Path.Combine(_root, Constants.AtomicDirName));
         _fileSystem = new FileSystemInCorpus(_realFileSystem, _root);
         _engine = new LuceneEngine(_fileSystem);
         File.WriteAllText(Path.Combine(_root, "a.md"), "---\ntags: [x]\n---\n# A\n\n[[b]]");
@@ -42,7 +42,7 @@ public sealed class SiteCommandTests : IDisposable
         var result = Sut().Execute(["site"]);
 
         Assert.Equal(0, result);
-        var indexPage = Path.Combine(_root, Constants.CorpusDirName, "site", "index.html");
+        var indexPage = Path.Combine(_root, Constants.AtomicDirName, "site", "index.html");
         Assert.True(File.Exists(indexPage));
         _console.Received(1).WriteLineSuccess("Wrote 2 note pages and 1 tag page");
         _console.Received(1).WriteLine($"  open: {new Uri(indexPage).AbsoluteUri}");
@@ -56,22 +56,22 @@ public sealed class SiteCommandTests : IDisposable
         Index();
 
         Assert.Equal(0, Sut().Execute(["site", "--open"]));
-        Assert.Equal([Path.Combine(_root, Constants.CorpusDirName, "site", "index.html")], _opened);
+        Assert.Equal([Path.Combine(_root, Constants.AtomicDirName, "site", "index.html")], _opened);
     }
 
     [Fact]
     public void NotIndexed_ReturnsSix()
     {
         Assert.Equal(6, Sut().Execute(["site"]));
-        _console.Received(1).WriteLineError(Arg.Is<string>(m => m.Contains("Run `corpus index`")));
-        Assert.False(Directory.Exists(Path.Combine(_root, Constants.CorpusDirName, "site")));
+        _console.Received(1).WriteLineError(Arg.Is<string>(m => m.Contains("Run `atomic index`")));
+        Assert.False(Directory.Exists(Path.Combine(_root, Constants.AtomicDirName, "site")));
     }
 
     [Fact]
     public void OldIndexFormat_ReturnsSix()
     {
         Index();
-        File.WriteAllText(Path.Combine(_root, Constants.CorpusDirName, Constants.IndexDirName, "format.txt"), "corpus-lucene-1");
+        File.WriteAllText(Path.Combine(_root, Constants.AtomicDirName, Constants.IndexDirName, "format.txt"), "atomic-lucene-1");
 
         Assert.Equal(6, Sut().Execute(["site"]));
         _console.Received(1).WriteLineError(Arg.Is<string>(m => m.Contains("older version")));
@@ -84,7 +84,7 @@ public sealed class SiteCommandTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "new.md"), "# New");
 
         Assert.Equal(0, Sut().Execute(["site"]));
-        _console.Received(1).WriteLineWarning(Arg.Is<string>(m => m.Contains("out of date") && m.Contains("corpus index")));
+        _console.Received(1).WriteLineWarning(Arg.Is<string>(m => m.Contains("out of date") && m.Contains("atomic index")));
     }
 
     [Theory]
@@ -93,12 +93,12 @@ public sealed class SiteCommandTests : IDisposable
     public void UnknownOptions_ReturnTwo(params string[] options)
     {
         Assert.Equal(2, Sut().Execute(["site", .. options]));
-        _console.Received(1).WriteLineError("Usage: corpus site [--open]");
+        _console.Received(1).WriteLineError("Usage: atomic site [--open]");
     }
 
     private SiteCommand Sut() => new(_console, _fileSystem, _engine, _parser, path => _opened.Add(path));
 
     private void Index() =>
-        new CorpusIndexer(_realFileSystem, _engine, _parser)
-            .Run(_realFileSystem.FindCorpusRoot(_root)!, force: false, writeFrontMatter: false);
+        new AtomicIndexer(_realFileSystem, _engine, _parser)
+            .Run(_realFileSystem.FindAtomicRoot(_root)!, force: false, writeFrontMatter: false);
 }

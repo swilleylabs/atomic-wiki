@@ -1,16 +1,16 @@
-using Corpus.Cli.Commands;
-using Corpus.Core;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
-using Corpus.Engine.Lucene;
+using Atomic.Cli.Commands;
+using Atomic.Core;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
+using Atomic.Engine.Lucene;
 using NSubstitute;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
-/// <summary>`corpus doctor` and `corpus stats` against a real temporary corpus and index.</summary>
+/// <summary>`atomic doctor` and `atomic stats` against a real temporary corpus and index.</summary>
 public sealed class DoctorAndStatsCommandTests : IDisposable
 {
-    private readonly string _container = Path.Combine(Path.GetTempPath(), "corpus-doctor-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _container = Path.Combine(Path.GetTempPath(), "atomic-doctor-tests", Guid.NewGuid().ToString("N"));
     private readonly string _root;
     private readonly FileSystem _realFileSystem = new();
     private readonly IFileSystem _fileSystem;
@@ -22,8 +22,8 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
     public DoctorAndStatsCommandTests()
     {
         _root = Path.Combine(_container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(_root, Constants.CorpusDirName));
-        File.WriteAllText(Path.Combine(_root, Constants.CorpusDirName, Constants.ConfigFileName), "default_editor = \"code\"\n");
+        new AtomicInitializer().Initialize(Path.Combine(_root, Constants.AtomicDirName));
+        File.WriteAllText(Path.Combine(_root, Constants.AtomicDirName, Constants.ConfigFileName), "default_editor = \"code\"\n");
 
         // The real file system, except that the current directory is the test corpus.
         _fileSystem = new FileSystemInCorpus(_realFileSystem, _root);
@@ -56,7 +56,7 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
         Assert.Contains("✓ No broken links", _output);
         Assert.Contains("✓ No ambiguous links", _output);
         Assert.Contains("✓ Every note has a # title", _output);
-        Assert.Contains("✓ Editor `code` found (used by `corpus open`)", _output);
+        Assert.Contains("✓ Editor `code` found (used by `atomic open`)", _output);
         Assert.Contains("✓ No problems found.", _output);
         Assert.DoesNotContain(_output, l => l.StartsWith("Warning:") || l.StartsWith("Error:"));
     }
@@ -69,7 +69,7 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
         var result = Doctor(editorFound: true);
 
         Assert.Equal(1, result);
-        Assert.Contains(_output, l => l.StartsWith("Error: This corpus hasn't been indexed yet") && l.Contains("`corpus index`"));
+        Assert.Contains(_output, l => l.StartsWith("Error: This corpus hasn't been indexed yet") && l.Contains("`atomic index`"));
         Assert.DoesNotContain(_output, l => l.Contains("broken link"));
         Assert.Contains("1 problem found.", _output);
     }
@@ -107,9 +107,9 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
         var result = Doctor(editorFound: true);
 
         Assert.Equal(1, result);
-        Assert.Contains(_output, l => l.StartsWith("Warning: 1 note changed since the last index") && l.Contains("corpus watch"));
+        Assert.Contains(_output, l => l.StartsWith("Warning: 1 note changed since the last index") && l.Contains("atomic watch"));
         Assert.Contains("    late.md (not indexed)", _output);
-        Assert.Contains("Info: 1 note has no front matter yet; the next `corpus index` adds it.", _output);
+        Assert.Contains("Info: 1 note has no front matter yet; the next `atomic index` adds it.", _output);
     }
 
     [Fact]
@@ -125,11 +125,11 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
     [Fact]
     public void Doctor_MissingEditorSetting_IsAWarning()
     {
-        File.WriteAllText(Path.Combine(_root, Constants.CorpusDirName, Constants.ConfigFileName), "# nothing here\n");
+        File.WriteAllText(Path.Combine(_root, Constants.AtomicDirName, Constants.ConfigFileName), "# nothing here\n");
         Index();
 
         Assert.Equal(1, Doctor(editorFound: true));
-        Assert.Contains(_output, l => l.StartsWith("Warning: No default_editor in .corpus/config.toml"));
+        Assert.Contains(_output, l => l.StartsWith("Warning: No default_editor in .atomic/config.toml"));
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
         Assert.Contains("  notes:        1 (4 words)", _output);
         Assert.Contains("  tags:         none", _output);
         Assert.DoesNotContain(_output, l => l.StartsWith("  links:"));
-        Assert.Contains("  index:        not indexed yet. Run `corpus index`", _output);
+        Assert.Contains("  index:        not indexed yet. Run `atomic index`", _output);
     }
 
     [Theory]
@@ -202,7 +202,7 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
             : new StatsCommand(_console, _fileSystem, _engine, _parser);
 
         Assert.Equal(2, sut.Execute([command, "--json"]));
-        Assert.Contains($"Error: Usage: corpus {command}", _output);
+        Assert.Contains($"Error: Usage: atomic {command}", _output);
     }
 
     private int Doctor(bool editorFound) =>
@@ -212,8 +212,8 @@ public sealed class DoctorAndStatsCommandTests : IDisposable
 
     private void Index()
     {
-        new CorpusIndexer(_realFileSystem, _engine, _parser)
-            .Run(_realFileSystem.FindCorpusRoot(_root)!, force: false, writeFrontMatter: false);
+        new AtomicIndexer(_realFileSystem, _engine, _parser)
+            .Run(_realFileSystem.FindAtomicRoot(_root)!, force: false, writeFrontMatter: false);
     }
 
     private string Write(string relativePath, string markdown)
@@ -230,7 +230,7 @@ internal sealed class FileSystemInCorpus(IFileSystem inner, string root) : IFile
 {
     public string GetCurrentDirectory() => root;
 
-    public CorpusPathFindResult? FindCorpusRoot(string startPath) => inner.FindCorpusRoot(startPath);
+    public AtomicPathFindResult? FindAtomicRoot(string startPath) => inner.FindAtomicRoot(startPath);
     public bool DirectoryExists(string path) => inner.DirectoryExists(path);
     public bool FileExists(string path) => inner.FileExists(path);
     public string ReadAllText(string filePath) => inner.ReadAllText(filePath);

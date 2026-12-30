@@ -1,9 +1,9 @@
-using Corpus.Core;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.IO;
 using Lucene.Net.Index;
 using Lucene.Net.Store;
 
-namespace Corpus.Engine.Lucene.Tests;
+namespace Atomic.Engine.Lucene.Tests;
 
 /// <summary>
 /// An index that exists must always have its format marker, or a reader that looks at
@@ -11,7 +11,7 @@ namespace Corpus.Engine.Lucene.Tests;
 /// </summary>
 public sealed class IndexFormatMarkerTests : IDisposable
 {
-    private readonly string _indexPath = Path.Combine(Path.GetTempPath(), "corpus-marker-tests", Guid.NewGuid().ToString("N"), "index");
+    private readonly string _indexPath = Path.Combine(Path.GetTempPath(), "atomic-marker-tests", Guid.NewGuid().ToString("N"), "index");
     private readonly MarkdownParser _parser = new();
 
     public void Dispose()
@@ -51,11 +51,11 @@ public sealed class IndexFormatMarkerTests : IDisposable
         var engine = new LuceneEngine(new FileSystem());
         engine.Index(Doc("a.md", "# A"), _indexPath, "");
         var markerPath = Path.Combine(_indexPath, LuceneEngine.FormatFileName);
-        File.WriteAllText(markerPath, "corpus-lucene-1");
+        File.WriteAllText(markerPath, "atomic-lucene-1");
 
         Assert.Throws<IndexOutOfDateException>(() => engine.Index(Doc("b.md", "# B"), _indexPath, ""));
 
-        Assert.Equal("corpus-lucene-1", File.ReadAllText(markerPath));
+        Assert.Equal("atomic-lucene-1", File.ReadAllText(markerPath));
         Assert.True(engine.NeedsRebuild(_indexPath));
     }
 
@@ -68,7 +68,7 @@ public sealed class IndexFormatMarkerTests : IDisposable
         Assert.Single(engine.Search(new SearchQuery("actors"), _indexPath));
     }
 
-    private CorpusDocument Doc(string path, string markdown) => new(path, new CorpusDocumentContent(markdown, _parser));
+    private AtomicDocument Doc(string path, string markdown) => new(path, new AtomicDocumentContent(markdown, _parser));
 
     /// <summary>The real file system, recording whether the Lucene index existed each time the marker was written.</summary>
     private sealed class MarkerSpyFileSystem(string indexPath) : IFileSystem
@@ -88,7 +88,7 @@ public sealed class IndexFormatMarkerTests : IDisposable
             _inner.WriteAllTextAtomic(filePath, content);
         }
 
-        public CorpusPathFindResult? FindCorpusRoot(string startPath) => _inner.FindCorpusRoot(startPath);
+        public AtomicPathFindResult? FindAtomicRoot(string startPath) => _inner.FindAtomicRoot(startPath);
         public string GetCurrentDirectory() => _inner.GetCurrentDirectory();
         public bool DirectoryExists(string path) => _inner.DirectoryExists(path);
         public bool FileExists(string path) => _inner.FileExists(path);

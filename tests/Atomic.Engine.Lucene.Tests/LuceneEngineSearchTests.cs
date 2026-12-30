@@ -1,7 +1,7 @@
-using Corpus.Core;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.IO;
 
-namespace Corpus.Engine.Lucene.Tests;
+namespace Atomic.Engine.Lucene.Tests;
 
 /// <summary>Search quality, typo fallback, related notes, and index format checks against a real index.</summary>
 public sealed class LuceneEngineSearchTests : IDisposable
@@ -13,7 +13,7 @@ public sealed class LuceneEngineSearchTests : IDisposable
 
     public LuceneEngineSearchTests()
     {
-        _indexPath = Path.Combine(Path.GetTempPath(), "corpus-tests", Guid.NewGuid().ToString("N"));
+        _indexPath = Path.Combine(Path.GetTempPath(), "atomic-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_indexPath);
         _sut = new LuceneEngine(_fileSystem);
 
@@ -162,7 +162,7 @@ public sealed class LuceneEngineSearchTests : IDisposable
 
     [Theory]
     [InlineData(null)]            // index written before format markers existed
-    [InlineData("corpus-lucene-1")]
+    [InlineData("atomic-lucene-1")]
     public void OldFormat_NeedsRebuild_AndSearchRefusesIt(string? marker)
     {
         var markerPath = Path.Combine(_indexPath, LuceneEngine.FormatFileName);
@@ -181,7 +181,7 @@ public sealed class LuceneEngineSearchTests : IDisposable
 
     private void Index(string path, string markdown)
     {
-        var document = new CorpusDocument(path, new CorpusDocumentContent(markdown, _markdownParser));
+        var document = new AtomicDocument(path, new AtomicDocumentContent(markdown, _markdownParser));
         _sut.Index(document, _indexPath, string.Empty);
     }
 }

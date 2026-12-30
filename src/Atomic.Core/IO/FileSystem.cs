@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Corpus.Core.IO;
+namespace Atomic.Core.IO;
 
 public interface IFileSystem
 {
-    CorpusPathFindResult? FindCorpusRoot(string startPath);
+    AtomicPathFindResult? FindAtomicRoot(string startPath);
     string GetCurrentDirectory();
     bool DirectoryExists(string path);
     bool FileExists(string path);
@@ -33,36 +33,36 @@ public interface IFileSystem
 
 public class FileSystem : IFileSystem
 {
-    public CorpusPathFindResult? FindCorpusRoot(string startPath)
+    public AtomicPathFindResult? FindAtomicRoot(string startPath)
     {
         var dir = new DirectoryInfo(startPath);
 
         while (dir != null)
         {
-            var corpusDir = Path.Combine(dir.FullName, Constants.CorpusDirName);
-            if (Directory.Exists(corpusDir))
+            var atomicDir = Path.Combine(dir.FullName, Constants.AtomicDirName);
+            if (Directory.Exists(atomicDir))
             {
-                var corpusIndexPath = Path.Combine(dir.FullName, Constants.CorpusDirName, Constants.IndexDirName);
-                var indexDir = new CorpusDirectory
+                var atomicIndexPath = Path.Combine(dir.FullName, Constants.AtomicDirName, Constants.IndexDirName);
+                var indexDir = new AtomicDirectory
                 {
-                    Exists = Directory.Exists(corpusIndexPath),
-                    Path = corpusIndexPath
+                    Exists = Directory.Exists(atomicIndexPath),
+                    Path = atomicIndexPath
                 };
 
-                var cachePath = Path.Combine(dir.FullName, Constants.CorpusDirName, Constants.CacheDirName);
-                var cacheDir = new CorpusDirectory
+                var cachePath = Path.Combine(dir.FullName, Constants.AtomicDirName, Constants.CacheDirName);
+                var cacheDir = new AtomicDirectory
                 {
                     Exists = Directory.Exists(cachePath),
                     Path = cachePath
                 };
 
-                return new CorpusPathFindResult
+                return new AtomicPathFindResult
                 {
                     Root = dir.FullName,
-                    CorpusDir = new CorpusDirectory
+                    AtomicDir = new AtomicDirectory
                     {
                         Exists = true,
-                        Path = corpusDir
+                        Path = atomicDir
                     },
                     IndexDir = indexDir,
                     CacheDir = cacheDir
@@ -107,7 +107,7 @@ public class FileSystem : IFileSystem
 
     public void WriteAllTextAtomic(string filePath, string content)
     {
-        // A unique name, so two writers (say `corpus index` and `corpus watch`) never share a temp file.
+        // A unique name, so two writers (say `atomic index` and `atomic watch`) never share a temp file.
         var tempPath = $"{filePath}.{Guid.NewGuid():N}.tmp";
         try
         {

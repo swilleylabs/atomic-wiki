@@ -1,8 +1,8 @@
-using Corpus.Cli.Commands;
-using Corpus.Core.IO;
+using Atomic.Cli.Commands;
+using Atomic.Core.IO;
 using NSubstitute;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public class CommandParserTests
 {
@@ -38,7 +38,7 @@ public class CommandParserTests
         var result = new CommandParser([], console).Parse(["--version"]);
 
         Assert.Equal(0, result);
-        console.Received(1).WriteLine(Arg.Is<string>(s => s.StartsWith("corpus ") && !s.Contains('+')));
+        console.Received(1).WriteLine(Arg.Is<string>(s => s.StartsWith("atomic ") && !s.Contains('+')));
         Assert.Matches(@"^\d+\.\d+\.\d+", CommandParser.Version);
     }
 
@@ -50,7 +50,7 @@ public class CommandParserTests
         var result = new CommandParser([Substitute.For<ICommand>()], console).Parse(["bogus", "x"]);
 
         Assert.Equal(2, result);
-        console.Received(1).WriteLineError("Unknown command \"bogus\". Run `corpus help` to see the commands.");
+        console.Received(1).WriteLineError("Unknown command \"bogus\". Run `atomic help` to see the commands.");
     }
 
     [Fact]

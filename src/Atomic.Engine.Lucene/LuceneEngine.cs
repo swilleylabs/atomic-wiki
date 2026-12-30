@@ -1,5 +1,5 @@
-﻿using Corpus.Core;
-using Corpus.Core.IO;
+﻿using Atomic.Core;
+using Atomic.Core.IO;
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.En;
 using Lucene.Net.Analysis.Miscellaneous;
@@ -12,21 +12,21 @@ using Lucene.Net.Search;
 using Lucene.Net.Search.Highlight;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
-using IndexFields = Corpus.Engine.Lucene.SearchItem.IndexFields;
+using IndexFields = Atomic.Engine.Lucene.SearchItem.IndexFields;
 using LuceneDirectory = Lucene.Net.Store.Directory;
 using OpenMode = Lucene.Net.Index.OpenMode;
 
-namespace Corpus.Engine.Lucene;
+namespace Atomic.Engine.Lucene;
 
-public class LuceneEngine(IFileSystem fileSystem) : ICorpusEngine
+public class LuceneEngine(IFileSystem fileSystem) : IAtomicEngine
 {
     private const LuceneVersion LuceneVersion = global::Lucene.Net.Util.LuceneVersion.LUCENE_48;
 
     /// <summary>
     /// Bump whenever fields or analysis change. An index written with a different
-    /// format is rebuilt by `corpus index` and refused by search.
+    /// format is rebuilt by `atomic index` and refused by search.
     /// </summary>
-    internal const string IndexFormat = "corpus-lucene-2";
+    internal const string IndexFormat = "atomic-lucene-2";
     internal const string FormatFileName = "format.txt";
 
     private const int SnippetLength = 150;
@@ -48,13 +48,13 @@ public class LuceneEngine(IFileSystem fileSystem) : ICorpusEngine
     /// Throws <see cref="IndexOutOfDateException"/> for an index in an older format: adding
     /// to it would mix formats, and writing the marker afterwards would hide that it needs a rebuild.
     /// </summary>
-    public bool Index(CorpusDocument document, string indexPath, string newHash)
+    public bool Index(AtomicDocument document, string indexPath, string newHash)
     {
         if (NeedsRebuild(indexPath))
             throw new IndexOutOfDateException();
 
         // Before the first commit, so an index that exists always has its format marker.
-        // Otherwise a reader (the MCP server, `corpus search` while `watch` runs) could see
+        // Otherwise a reader (the MCP server, `atomic search` while `watch` runs) could see
         // a brand-new index without one and take it for an old format.
         WriteFormatMarker(indexPath);
 

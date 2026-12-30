@@ -1,4 +1,4 @@
-namespace Corpus.Core.IO;
+namespace Atomic.Core.IO;
 
 /// <summary>Which files on disk are notes. Shared by indexing and status checks so they always agree.</summary>
 public static class NoteFiles
@@ -22,7 +22,7 @@ public static class NoteFiles
     private static bool IsIgnored(string path)
     {
         // Very explicit ignores
-        return path.Contains($"{Path.DirectorySeparatorChar}{Constants.CorpusDirName}{Path.DirectorySeparatorChar}")
+        return path.Contains($"{Path.DirectorySeparatorChar}{Constants.AtomicDirName}{Path.DirectorySeparatorChar}")
             || path.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}");
     }
 }

@@ -1,9 +1,9 @@
-using Corpus.Core.Search;
+using Atomic.Core.Search;
 using ModelContextProtocol;
 
-namespace Corpus.Mcp.Tests;
+namespace Atomic.Mcp.Tests;
 
-public sealed class CorpusToolsTests : IDisposable
+public sealed class AtomicToolsTests : IDisposable
 {
     private readonly TestCorpus _corpus = TestCorpus.Sample();
 
@@ -86,10 +86,10 @@ public sealed class CorpusToolsTests : IDisposable
     [Fact]
     public void Search_OldIndexFormat_TellsTheUserToReindex()
     {
-        File.WriteAllText(Path.Combine(_corpus.Corpus.IndexDir.Path, "format.txt"), "corpus-lucene-1");
+        File.WriteAllText(Path.Combine(_corpus.Corpus.IndexDir.Path, "format.txt"), "atomic-lucene-1");
 
         var ex = Assert.Throws<McpException>(() => _corpus.Tools().Search("events"));
-        Assert.Contains("corpus index", ex.Message);
+        Assert.Contains("atomic index", ex.Message);
         Assert.Throws<McpException>(() => _corpus.Tools().RelatedNotes("orleans"));
     }
 
@@ -125,7 +125,7 @@ public sealed class CorpusToolsTests : IDisposable
         using var unindexed = new TestCorpus().Write("a.md", "# A");
 
         var ex = Assert.Throws<McpException>(() => unindexed.Tools().Search("a"));
-        Assert.Contains("corpus index", ex.Message);
+        Assert.Contains("atomic index", ex.Message);
     }
 
     [Fact]
@@ -185,18 +185,18 @@ public sealed class CorpusToolsTests : IDisposable
         File.Delete(Path.Combine(_corpus.Root, "orleans.md"));
 
         var ex = Assert.Throws<McpException>(() => _corpus.Tools().ReadNote("orleans"));
-        Assert.Contains("corpus index", ex.Message);
+        Assert.Contains("atomic index", ex.Message);
     }
 
     [Fact]
     public void ReadNote_TruncatesVeryLargeNotes()
     {
-        _corpus.Write("big.md", "# Big\n\n" + new string('x', CorpusTools.MaxNoteCharacters + 10)).Index();
+        _corpus.Write("big.md", "# Big\n\n" + new string('x', AtomicTools.MaxNoteCharacters + 10)).Index();
 
         var note = _corpus.Tools().ReadNote("big");
 
         Assert.True(note.Truncated);
-        Assert.Equal(CorpusTools.MaxNoteCharacters, note.Markdown.Length);
+        Assert.Equal(AtomicTools.MaxNoteCharacters, note.Markdown.Length);
     }
 
     [Fact]
@@ -245,9 +245,9 @@ public sealed class CorpusToolsTests : IDisposable
     }
 
     [Fact]
-    public void CorpusInfo_ReportsCountsProblemsAndOrphans()
+    public void AtomicInfo_ReportsCountsProblemsAndOrphans()
     {
-        var info = _corpus.Tools().CorpusInfo();
+        var info = _corpus.Tools().AtomicInfo();
 
         Assert.Equal(Path.GetFullPath(_corpus.Root), info.Root);
         Assert.Equal(5, info.NoteCount);
@@ -263,9 +263,9 @@ public sealed class CorpusToolsTests : IDisposable
     }
 
     [Fact]
-    public void CorpusInfo_FreshIndex_IsUpToDate()
+    public void AtomicInfo_FreshIndex_IsUpToDate()
     {
-        var index = _corpus.Tools().CorpusInfo().Index;
+        var index = _corpus.Tools().AtomicInfo().Index;
 
         Assert.True(index.UpToDate);
         Assert.NotNull(index.IndexedAtUtc);
@@ -273,7 +273,7 @@ public sealed class CorpusToolsTests : IDisposable
     }
 
     [Fact]
-    public void CorpusInfo_ReportsChangedNewAndDeletedNotesSinceIndex()
+    public void AtomicInfo_ReportsChangedNewAndDeletedNotesSinceIndex()
     {
         var graphTime = File.GetLastWriteTimeUtc(_corpus.GraphPath);
         _corpus.Write("work/cqrs.md", "# CQRS\n\nEdited after indexing.");
@@ -281,7 +281,7 @@ public sealed class CorpusToolsTests : IDisposable
         _corpus.Write("new-note.md", "# New");
         File.Delete(Path.Combine(_corpus.Root, "home", "index.md"));
 
-        var index = _corpus.Tools().CorpusInfo().Index;
+        var index = _corpus.Tools().AtomicInfo().Index;
 
         Assert.False(index.UpToDate);
         Assert.Equal(["work/cqrs.md"], index.Changed);
@@ -290,17 +290,17 @@ public sealed class CorpusToolsTests : IDisposable
     }
 
     [Fact]
-    public void CorpusInfo_CapsListsButNotCounts()
+    public void AtomicInfo_CapsListsButNotCounts()
     {
-        for (var i = 0; i < CorpusTools.InfoListLimit + 5; i++)
+        for (var i = 0; i < AtomicTools.InfoListLimit + 5; i++)
             _corpus.Write($"bulk/note-{i:D3}.md", $"# Bulk {i}\n\n[[nowhere-{i}]]");
         _corpus.Index();
 
-        var info = _corpus.Tools().CorpusInfo();
+        var info = _corpus.Tools().AtomicInfo();
 
-        Assert.Equal(CorpusTools.InfoListLimit + 6, info.BrokenLinks);
-        Assert.Equal(CorpusTools.InfoListLimit, info.LinkProblems.Count);
-        Assert.Equal(CorpusTools.InfoListLimit, info.ListLimit);
+        Assert.Equal(AtomicTools.InfoListLimit + 6, info.BrokenLinks);
+        Assert.Equal(AtomicTools.InfoListLimit, info.LinkProblems.Count);
+        Assert.Equal(AtomicTools.InfoListLimit, info.ListLimit);
     }
 
     [Fact]
@@ -319,6 +319,6 @@ public sealed class CorpusToolsTests : IDisposable
     [InlineData("", "")]
     public void FormatSnippet(string input, string expected)
     {
-        Assert.Equal(expected, CorpusTools.FormatSnippet(input));
+        Assert.Equal(expected, AtomicTools.FormatSnippet(input));
     }
 }

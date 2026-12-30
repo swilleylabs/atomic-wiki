@@ -1,12 +1,12 @@
-using Corpus.Core;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.IO;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 public class InitCommand(
     IConsole console,
     IFileSystem fileSystem,
-    ICorpusInitializer initializer) : ICommand
+    IAtomicInitializer initializer) : ICommand
 {
     public bool Use(string command)
     {
@@ -18,25 +18,25 @@ public class InitCommand(
         try
         {
             var root = fileSystem.GetCurrentDirectory();
-            var corpusDir = fileSystem.PathCombine(root, Constants.CorpusDirName);
-            var configPath = fileSystem.PathCombine(corpusDir, Constants.ConfigFileName);
+            var atomicDir = fileSystem.PathCombine(root, Constants.AtomicDirName);
+            var configPath = fileSystem.PathCombine(atomicDir, Constants.ConfigFileName);
 
-            if (initializer.IsInitialized(corpusDir))
+            if (initializer.IsInitialized(atomicDir))
             {
-                console.WriteLineError("Corpus already initialized (.corpus directory exists).");
+                console.WriteLineError("Atomic already initialized (.atomic directory exists).");
                 return 4;
             }
 
-            initializer.Initialize(corpusDir);
+            initializer.Initialize(atomicDir);
 
             var toml = GenerateDefaultConfig();
             fileSystem.WriteAllText(configPath, toml);
 
-            console.WriteLine("Initialized Corpus");
+            console.WriteLine("Initialized Atomic");
             console.WriteLine($"  root:   {root}");
             console.WriteLine($"  config: {configPath}");
             console.WriteLine("");
-            console.WriteLine("Next: corpus index");
+            console.WriteLine("Next: atomic index");
 
             return 0;
         }
@@ -47,7 +47,7 @@ public class InitCommand(
         }
         catch (Exception ex)
         {
-            console.WriteLineError($"Failed to initialize Corpus: {ex.Message}");
+            console.WriteLineError($"Failed to initialize Atomic: {ex.Message}");
             return 1;
         }
     }
@@ -58,7 +58,7 @@ public class InitCommand(
         // No sections. No versioning. No magic.
         return
             """
-            # Corpus configuration
+            # Atomic configuration
             # This file is safe to edit manually.
 
             default_editor = "code"

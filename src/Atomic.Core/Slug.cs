@@ -1,4 +1,4 @@
-﻿namespace Corpus.Core;
+﻿namespace Atomic.Core;
 
 public record Slug(string? Value)
 {

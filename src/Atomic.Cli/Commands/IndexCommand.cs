@@ -1,14 +1,14 @@
 ﻿using System.Diagnostics;
-using Corpus.Core;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 public class IndexCommand(
     IConsole console,
     IFileSystem fileSystem,
-    ICorpusEngine engine,
+    IAtomicEngine engine,
     IMarkdownParser markdownParser) : ICommand
 {
     public bool Use(string command)
@@ -20,10 +20,10 @@ public class IndexCommand(
     {
         try
         {
-            var findResult = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+            var findResult = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
             if (findResult is null)
             {
-                console.WriteLineError("No .corpus directory found. Run `corpus init` first.");
+                console.WriteLineError("No .atomic directory found. Run `atomic init` first.");
                 return 3;
             }
 
@@ -33,11 +33,11 @@ public class IndexCommand(
             var force = args.Last().EndsWith("--force");
             if (!force && engine.NeedsRebuild(findResult.IndexDir.Path))
             {
-                console.WriteLineInfo("The search index was built by an older version of Corpus. Rebuilding it.");
+                console.WriteLineInfo("The search index was built by an older version of Atomic. Rebuilding it.");
                 force = true;
             }
 
-            var result = new CorpusIndexer(fileSystem, engine, markdownParser)
+            var result = new AtomicIndexer(fileSystem, engine, markdownParser)
                 .Run(findResult, force, writeFrontMatter: true);
 
             console.WriteLineSuccess($"Indexed corpus in {stopwatch.ElapsedMilliseconds}ms");

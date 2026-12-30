@@ -1,7 +1,7 @@
-﻿using Corpus.Core;
-using Corpus.Core.IO;
+﻿using Atomic.Core;
+using Atomic.Core.IO;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 public class OpenCommand(
     IConsole console,
@@ -17,7 +17,7 @@ public class OpenCommand(
         if (args.Length == 0)
         {
             console.WriteLineError("Missing argument.");
-            console.WriteLineError("Usage: corpus open <number>");
+            console.WriteLineError("Usage: atomic open <number>");
             return 2;
         }
 
@@ -29,10 +29,10 @@ public class OpenCommand(
 
         try
         {
-            var findResult = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+            var findResult = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
             if (findResult is null)
             {
-                console.WriteLineError("No .corpus directory found.. Run `corpus init` first.");
+                console.WriteLineError("No .atomic directory found.. Run `atomic init` first.");
                 return 3;
             }
 
@@ -40,7 +40,7 @@ public class OpenCommand(
 
             if (!fileSystem.FileExists(lastSearchPath))
             {
-                console.WriteLineError("No previous search found. Run `corpus search` first.");
+                console.WriteLineError("No previous search found. Run `atomic search` first.");
                 return 6;
             }
 
@@ -63,10 +63,10 @@ public class OpenCommand(
                 return 8;
             }
 
-            var editor = CorpusConfig.ReadDefaultEditor(fileSystem, fileSystem.PathCombine(findResult.CorpusDir.Path, Constants.ConfigFileName));
+            var editor = AtomicConfig.ReadDefaultEditor(fileSystem, fileSystem.PathCombine(findResult.AtomicDir.Path, Constants.ConfigFileName));
             if (string.IsNullOrWhiteSpace(editor))
             {
-                console.WriteLineError("No default_editor configured in .corpus/config.toml");
+                console.WriteLineError("No default_editor configured in .atomic/config.toml");
                 return 9;
             }
 

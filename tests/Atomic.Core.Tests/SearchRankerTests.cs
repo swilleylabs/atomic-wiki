@@ -1,14 +1,14 @@
-using Corpus.Core.Links;
-using Corpus.Core.Search;
+using Atomic.Core.Links;
+using Atomic.Core.Search;
 
-namespace Corpus.Core.Tests;
+namespace Atomic.Core.Tests;
 
 public class SearchRankerTests
 {
     private static readonly MarkdownParser Parser = new();
 
-    private static CorpusDocument Doc(string path, string markdown) =>
-        new(path, new CorpusDocumentContent(markdown, Parser));
+    private static AtomicDocument Doc(string path, string markdown) =>
+        new(path, new AtomicDocumentContent(markdown, Parser));
 
     private static SearchHit Hit(string path, float score, bool fuzzy = false) =>
         new(path, path, "", score, fuzzy);
@@ -52,7 +52,7 @@ public class SearchRankerTests
     public void Rank_StrongTextMatchStaysAheadOfHeavilyLinkedNote()
     {
         // A title match typically scores many times a body-only mention.
-        var docs = new List<CorpusDocument> { Doc("hub.md", "# Hub"), Doc("title-match.md", "# Title Match") };
+        var docs = new List<AtomicDocument> { Doc("hub.md", "# Hub"), Doc("title-match.md", "# Title Match") };
         for (var i = 0; i < 100; i++)
             docs.Add(Doc($"n{i}.md", $"# N{i}\n\n[[hub]]"));
 

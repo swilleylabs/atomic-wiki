@@ -1,14 +1,14 @@
-﻿using Corpus.Core;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
-using Corpus.Core.Search;
+﻿using Atomic.Core;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
+using Atomic.Core.Search;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 public class SearchCommand(
     IConsole console,
     IFileSystem fileSystem,
-    ICorpusEngine engine) : ICommand
+    IAtomicEngine engine) : ICommand
 {
     public bool Use(string command)
     {
@@ -20,7 +20,7 @@ public class SearchCommand(
         if (args.Length == 0)
         {
             console.WriteLineError("Missing query.");
-            console.WriteLineError("Usage: corpus search \"query\" [--explain]");
+            console.WriteLineError("Usage: atomic search \"query\" [--explain]");
             return 2;
         }
 
@@ -35,16 +35,16 @@ public class SearchCommand(
 
         try
         {
-            var findResult = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+            var findResult = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
             if (findResult is null)
             {
-                console.WriteLineError("No .corpus directory found. Run `corpus init` first.");
+                console.WriteLineError("No .atomic directory found. Run `atomic init` first.");
                 return 3;
             }
 
             if (!fileSystem.DirectoryExists(findResult.IndexDir.Path))
             {
-                console.WriteLineError($"No index found. Run `corpus index` first.");
+                console.WriteLineError($"No index found. Run `atomic index` first.");
                 return 6;
             }
 
@@ -83,7 +83,7 @@ public class SearchCommand(
                 console.WriteLine("");
             }
 
-            console.WriteLine($"─── {ordered.Count} result(s) — use `corpus open <n>` to open ───");
+            console.WriteLine($"─── {ordered.Count} result(s) — use `atomic open <n>` to open ───");
 
 
             var lastSearchPath = fileSystem.PathCombine(findResult.CacheDir.Path, Constants.LastSearchFileName);

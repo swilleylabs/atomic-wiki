@@ -1,17 +1,17 @@
-using Corpus.Core.IO;
-using Corpus.Mcp;
+using Atomic.Core.IO;
+using Atomic.Mcp;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 /// <summary>
-/// corpus mcp [--root &lt;dir&gt;]: runs a read-only MCP server over stdio.
+/// atomic mcp [--root &lt;dir&gt;]: runs a read-only MCP server over stdio.
 /// stdout belongs to the protocol, so this command writes nothing to it itself;
 /// errors go to stderr. MCP clients start servers from arbitrary folders, so
 /// --root names the corpus explicitly.
 /// </summary>
 public class McpCommand(IFileSystem fileSystem, TextWriter? errorWriter = null) : ICommand
 {
-    private const string Usage = "Usage: corpus mcp [--root <corpus folder>]";
+    private const string Usage = "Usage: atomic mcp [--root <corpus folder>]";
 
     private readonly TextWriter _error = errorWriter ?? System.Console.Error;
 
@@ -35,16 +35,16 @@ public class McpCommand(IFileSystem fileSystem, TextWriter? errorWriter = null) 
             return 2;
         }
 
-        var corpus = fileSystem.FindCorpusRoot(startPath);
+        var corpus = fileSystem.FindAtomicRoot(startPath);
         if (corpus is null)
         {
-            _error.WriteLine($"Error: no .corpus directory found from {startPath}. Run `corpus init` first, or pass --root.");
+            _error.WriteLine($"Error: no .atomic directory found from {startPath}. Run `atomic init` first, or pass --root.");
             return 3;
         }
 
         try
         {
-            CorpusMcpServer.RunAsync(corpus).GetAwaiter().GetResult();
+            AtomicMcpServer.RunAsync(corpus).GetAwaiter().GetResult();
             return 0;
         }
         catch (Exception ex)

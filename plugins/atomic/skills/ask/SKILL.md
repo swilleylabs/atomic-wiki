@@ -1,15 +1,15 @@
 ---
 name: ask
-description: Answers questions from the user's own notes in their Corpus knowledge base, citing the notes it used. Use when the user asks what their notes say, what they know or decided about a topic, where they wrote something down, or to recall past work, e.g. "what do my notes say about event sourcing", "did I write anything about Orleans streams", "what did we decide about retries".
+description: Answers questions from the user's own notes in their Atomic knowledge base, citing the notes it used. Use when the user asks what their notes say, what they know or decided about a topic, where they wrote something down, or to recall past work, e.g. "what do my notes say about event sourcing", "did I write anything about Orleans streams", "what did we decide about retries".
 argument-hint: "[question]"
-allowed-tools: mcp__corpus__search mcp__corpus__read_note mcp__corpus__links mcp__corpus__backlinks mcp__corpus__related_notes mcp__corpus__list_notes mcp__corpus__corpus_info
+allowed-tools: mcp__atomic__search mcp__atomic__read_note mcp__atomic__links mcp__atomic__backlinks mcp__atomic__related_notes mcp__atomic__list_notes mcp__atomic__atomic_info
 ---
 
 # Answer from the user's notes
 
-Answer the question using the user's Corpus notes, read through the `corpus` MCP server's tools. The user's question: $ARGUMENTS
+Answer the question using the user's Atomic notes, read through the `atomic` MCP server's tools. The user's question: $ARGUMENTS
 
-If the corpus tools aren't available, say so and point the user to `corpus mcp` setup in the plugin README. Don't answer from general knowledge as if it came from their notes.
+If the atomic tools aren't available, say so and point the user to `atomic mcp` setup in the plugin README. Don't answer from general knowledge as if it came from their notes.
 
 ## Find the notes
 
@@ -28,4 +28,4 @@ Search is keyword-based: it matches word forms (events, event) and close spellin
 - If notes disagree, show both and their paths; a newer note or a decision record may supersede an older one, so say which looks current and why.
 - If the notes don't cover the question, say so plainly and list what you searched for, so the user knows the gap is real. Offer to save the answer as a new note with the `capture` skill if it came from elsewhere in the conversation.
 
-If `corpus_info` shows notes changed since the last index, or results look stale, mention that running `corpus index` may surface more.
+If `atomic_info` shows notes changed since the last index, or results look stale, mention that running `atomic index` may surface more.

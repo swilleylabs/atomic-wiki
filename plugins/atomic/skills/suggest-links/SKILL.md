@@ -1,13 +1,13 @@
 ---
 name: suggest-links
-description: Suggests [[wiki links]] a Corpus note is missing, by finding related notes it doesn't link to yet, and adds the ones the user approves. Use when the user asks what a note should link to, wants to connect a note to the rest of their notes, or asks to find related notes for a note.
+description: Suggests [[wiki links]] a Atomic note is missing, by finding related notes it doesn't link to yet, and adds the ones the user approves. Use when the user asks what a note should link to, wants to connect a note to the rest of their notes, or asks to find related notes for a note.
 argument-hint: "[note]"
-allowed-tools: mcp__corpus__search mcp__corpus__read_note mcp__corpus__links mcp__corpus__backlinks mcp__corpus__related_notes mcp__corpus__corpus_info
+allowed-tools: mcp__atomic__search mcp__atomic__read_note mcp__atomic__links mcp__atomic__backlinks mcp__atomic__related_notes mcp__atomic__atomic_info
 ---
 
 # Suggest links for a note
 
-Find notes that the given note should link to but doesn't, using the `corpus` MCP server's tools. The note: $ARGUMENTS
+Find notes that the given note should link to but doesn't, using the `atomic` MCP server's tools. The note: $ARGUMENTS
 
 If no note was named, ask which one. Notes can be named by path, filename, title, or alias. If the name matches several notes, show the candidates and ask.
 
@@ -32,4 +32,4 @@ Also point out existing broken or ambiguous links in the note and the likely fix
 
 ## Apply only what the user approves
 
-Don't edit anything until the user picks which suggestions to apply. Then edit only this note: insert each link at the spot you proposed, in the note's existing style, without rewording surrounding text or touching front matter. After editing, tell the user to run `corpus index` so links, backlinks, and search pick up the change.
+Don't edit anything until the user picks which suggestions to apply. Then edit only this note: insert each link at the spot you proposed, in the note's existing style, without rewording surrounding text or touching front matter. After editing, tell the user to run `atomic index` so links, backlinks, and search pick up the change.

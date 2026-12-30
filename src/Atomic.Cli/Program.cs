@@ -1,9 +1,9 @@
-using Corpus.Cli;
-using Corpus.Cli.Commands;
-using Corpus.Core;
-using Corpus.Core.IO;
-using Corpus.Engine.Lucene;
-using Console = Corpus.Core.IO.Console;
+using Atomic.Cli;
+using Atomic.Cli.Commands;
+using Atomic.Core;
+using Atomic.Core.IO;
+using Atomic.Engine.Lucene;
+using Console = Atomic.Core.IO.Console;
 
 var console = new Console();
 var fileSystem = new FileSystem();
@@ -12,7 +12,7 @@ var markdownParser = new MarkdownParser();
 
 var commands = new List<ICommand>
 {
-    new InitCommand(console, fileSystem, new CorpusInitializer()),
+    new InitCommand(console, fileSystem, new AtomicInitializer()),
     new IndexCommand(console, fileSystem, engine, markdownParser),
     new SearchCommand(console, fileSystem, engine),
     new OpenCommand(console, fileSystem),

@@ -1,4 +1,4 @@
-namespace Corpus.Application;
+namespace Atomic.Application;
 
 public class IndexCommandHandler
 {

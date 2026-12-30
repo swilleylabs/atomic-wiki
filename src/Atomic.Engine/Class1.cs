@@ -1,4 +1,4 @@
-﻿namespace Corpus.Engine;
+﻿namespace Atomic.Engine;
 
 public class Class1
 {

@@ -1,24 +1,24 @@
 using System.ComponentModel;
 using System.Text.RegularExpressions;
-using Corpus.Core;
-using Corpus.Core.Health;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
-using Corpus.Core.Search;
+using Atomic.Core;
+using Atomic.Core.Health;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
+using Atomic.Core.Search;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
-namespace Corpus.Mcp;
+namespace Atomic.Mcp;
 
 /// <summary>
 /// The corpus's MCP tools. Every tool only reads: nothing here writes to notes,
 /// the index, or the cache. The index and graph are reloaded on every call so a
-/// `corpus index` run shows up without restarting the server.
+/// `atomic index` run shows up without restarting the server.
 /// </summary>
 [McpServerToolType]
-public sealed partial class CorpusTools(
-    CorpusPathFindResult corpus,
-    ICorpusEngine engine,
+public sealed partial class AtomicTools(
+    AtomicPathFindResult corpus,
+    IAtomicEngine engine,
     IFileSystem fileSystem,
     IMarkdownParser markdownParser)
 {
@@ -113,9 +113,9 @@ public sealed partial class CorpusTools(
         var fullPath = GetFullPathInsideCorpus(target.Path);
 
         if (!fileSystem.FileExists(fullPath))
-            throw new McpException($"{target.Path} is in the index but no longer exists on disk. Run `corpus index`.");
+            throw new McpException($"{target.Path} is in the index but no longer exists on disk. Run `atomic index`.");
 
-        var content = new CorpusDocumentContent(fileSystem.ReadAllText(fullPath), markdownParser);
+        var content = new AtomicDocumentContent(fileSystem.ReadAllText(fullPath), markdownParser);
         var meta = content.FrontMatter;
         var markdown = content.FrontMatter is null ? content.Value : content.MarkdownBody;
         var truncated = markdown.Length > MaxNoteCharacters;
@@ -205,24 +205,24 @@ public sealed partial class CorpusTools(
 
     internal const int InfoListLimit = 100;
 
-    [McpServerTool(Name = "corpus_info", Title = "Corpus overview",
+    [McpServerTool(Name = "atomic_info", Title = "Corpus overview",
         ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false,
         UseStructuredContent = true)]
     [Description("Overview of the corpus: its folder on disk, note and link counts, every broken or " +
                  "ambiguous link, notes with no links in or out (orphans), and which notes changed, were " +
-                 "added, or were deleted since the last `corpus index`. Use it to check link health, to " +
+                 "added, or were deleted since the last `atomic index`. Use it to check link health, to " +
                  "find where new notes belong, and to tell whether search results may be out of date.")]
-    public CorpusInfo CorpusInfo()
+    public AtomicInfo AtomicInfo()
     {
         LoadGraph(); // same "not indexed yet" error as the other tools
-        var report = new CorpusHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: false);
+        var report = new AtomicHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: false);
         var problems = report.BrokenLinks.Concat(report.AmbiguousLinks)
             .OrderBy(l => l.Source, StringComparer.OrdinalIgnoreCase)
             .ThenBy(l => l.Raw, StringComparer.Ordinal)
             .ToList();
         var index = report.Index;
 
-        return new CorpusInfo(
+        return new AtomicInfo(
             report.Root,
             report.Graph!.Notes.Count,
             report.ResolvedLinkCount,
@@ -247,7 +247,7 @@ public sealed partial class CorpusTools(
 
     private LinkGraph LoadGraph() =>
         new LinkGraphStore(fileSystem).Load(corpus.IndexDir.Path)
-        ?? throw new McpException("This corpus has not been indexed yet. Run `corpus index` in the corpus folder.");
+        ?? throw new McpException("This corpus has not been indexed yet. Run `atomic index` in the corpus folder.");
 
     private static GraphNote ResolveOrThrow(LinkGraph graph, string reference)
     {

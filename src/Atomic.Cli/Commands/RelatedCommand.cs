@@ -1,12 +1,12 @@
-using Corpus.Core;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.IO;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
-/// <summary>corpus related &lt;note&gt;: notes whose text is most similar to a note.</summary>
-public class RelatedCommand(IConsole console, IFileSystem fileSystem, ICorpusEngine engine) : ICommand
+/// <summary>atomic related &lt;note&gt;: notes whose text is most similar to a note.</summary>
+public class RelatedCommand(IConsole console, IFileSystem fileSystem, IAtomicEngine engine) : ICommand
 {
-    private const string Usage = "Usage: corpus related <note | n>";
+    private const string Usage = "Usage: atomic related <note | n>";
     private const int MaxResults = 5;
 
     public bool Use(string command)
@@ -39,7 +39,7 @@ public class RelatedCommand(IConsole console, IFileSystem fileSystem, ICorpusEng
                 console.WriteLine("");
             }
 
-            console.WriteLine($"─── {related.Count} result(s) — use `corpus open <n>` to open ───");
+            console.WriteLine($"─── {related.Count} result(s) — use `atomic open <n>` to open ───");
             support.SaveResults(corpus, related.Select(h => h.Path).ToList());
             return 0;
         }

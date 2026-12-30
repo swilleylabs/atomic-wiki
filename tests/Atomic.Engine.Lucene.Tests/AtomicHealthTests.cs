@@ -1,24 +1,24 @@
-using Corpus.Core;
-using Corpus.Core.Health;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
+using Atomic.Core;
+using Atomic.Core.Health;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
 
-namespace Corpus.Engine.Lucene.Tests;
+namespace Atomic.Engine.Lucene.Tests;
 
-/// <summary>The checks behind `corpus doctor`, `corpus stats`, and corpus_info, on a real corpus and index.</summary>
-public sealed class CorpusHealthTests : IDisposable
+/// <summary>The checks behind `atomic doctor`, `atomic stats`, and atomic_info, on a real corpus and index.</summary>
+public sealed class AtomicHealthTests : IDisposable
 {
-    private readonly string _container = Path.Combine(Path.GetTempPath(), "corpus-health-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _container = Path.Combine(Path.GetTempPath(), "atomic-health-tests", Guid.NewGuid().ToString("N"));
     private readonly FileSystem _fileSystem = new();
     private readonly MarkdownParser _parser = new();
     private readonly LuceneEngine _engine;
-    private readonly CorpusPathFindResult _corpus;
+    private readonly AtomicPathFindResult _corpus;
 
-    public CorpusHealthTests()
+    public AtomicHealthTests()
     {
         var root = Path.Combine(_container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(root, Constants.CorpusDirName));
-        _corpus = _fileSystem.FindCorpusRoot(root)!;
+        new AtomicInitializer().Initialize(Path.Combine(root, Constants.AtomicDirName));
+        _corpus = _fileSystem.FindAtomicRoot(root)!;
         _engine = new LuceneEngine(_fileSystem);
     }
 
@@ -104,7 +104,7 @@ public sealed class CorpusHealthTests : IDisposable
     {
         Write("a.md", "# A");
         Index();
-        File.WriteAllText(Path.Combine(_corpus.IndexDir.Path, "format.txt"), "corpus-lucene-1");
+        File.WriteAllText(Path.Combine(_corpus.IndexDir.Path, "format.txt"), "atomic-lucene-1");
 
         var index = Inspect().Index;
 
@@ -150,13 +150,13 @@ public sealed class CorpusHealthTests : IDisposable
         Write("a.md", "# A");
         Index();
 
-        Assert.Null(new CorpusHealth(_fileSystem, _engine, _parser).Inspect(_corpus, readNotes: false).Notes);
+        Assert.Null(new AtomicHealth(_fileSystem, _engine, _parser).Inspect(_corpus, readNotes: false).Notes);
     }
 
-    private HealthReport Inspect() => new CorpusHealth(_fileSystem, _engine, _parser).Inspect(_corpus, readNotes: true);
+    private HealthReport Inspect() => new AtomicHealth(_fileSystem, _engine, _parser).Inspect(_corpus, readNotes: true);
 
     private void Index() =>
-        new CorpusIndexer(_fileSystem, _engine, _parser).Run(_corpus, force: false, writeFrontMatter: false);
+        new AtomicIndexer(_fileSystem, _engine, _parser).Run(_corpus, force: false, writeFrontMatter: false);
 
     private string Write(string relativePath, string markdown)
     {

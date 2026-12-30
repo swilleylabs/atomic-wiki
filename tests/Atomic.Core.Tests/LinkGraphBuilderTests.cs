@@ -1,14 +1,14 @@
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Core.Tests;
+namespace Atomic.Core.Tests;
 
 public class LinkGraphBuilderTests
 {
     private static readonly MarkdownParser Parser = new();
 
-    private static CorpusDocument Doc(string path, string markdown) =>
-        new(path, new CorpusDocumentContent(markdown, Parser));
+    private static AtomicDocument Doc(string path, string markdown) =>
+        new(path, new AtomicDocumentContent(markdown, Parser));
 
     [Fact]
     public void Build_ResolvesLinksAndBacklinks()
@@ -81,7 +81,7 @@ public class LinkGraphBuilderTests
     [Fact]
     public void Build_NormalizesPathsAndIsDeterministic()
     {
-        CorpusDocument[] docs =
+        AtomicDocument[] docs =
         [
             Doc(@"notes\b.md", "# B\n\n[[a]] [[zzz]] [[c]]"),
             Doc("c.md", "# C\n\n[[a]]"),
@@ -116,7 +116,7 @@ public class LinkGraphBuilderTests
     [Fact]
     public void Store_RoundTripsGraph()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "corpus-tests", Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "atomic-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {
@@ -147,7 +147,7 @@ public class LinkGraphBuilderTests
     [Fact]
     public void Store_Load_ReturnsNull_WhenMissingOrWrongVersion()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "corpus-tests", Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "atomic-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {

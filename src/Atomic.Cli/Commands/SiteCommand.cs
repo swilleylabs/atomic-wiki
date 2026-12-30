@@ -1,23 +1,23 @@
 using System.Diagnostics;
-using Corpus.Core;
-using Corpus.Core.Health;
-using Corpus.Core.IO;
-using Corpus.Core.Site;
+using Atomic.Core;
+using Atomic.Core.Health;
+using Atomic.Core.IO;
+using Atomic.Core.Site;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 /// <summary>
-/// corpus site [--open]: renders the corpus as static HTML pages in .corpus/site for reading
+/// atomic site [--open]: renders the corpus as static HTML pages in .atomic/site for reading
 /// in a browser. Reads notes and the index; replaces only the site folder.
 /// </summary>
 public class SiteCommand(
     IConsole console,
     IFileSystem fileSystem,
-    ICorpusEngine engine,
+    IAtomicEngine engine,
     IMarkdownParser markdownParser,
     Action<string>? openInBrowser = null) : ICommand
 {
-    private const string Usage = "Usage: corpus site [--open]";
+    private const string Usage = "Usage: atomic site [--open]";
 
     private readonly Action<string> _openInBrowser = openInBrowser ?? OpenInBrowser;
 
@@ -38,18 +38,18 @@ public class SiteCommand(
 
         try
         {
-            var corpus = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+            var corpus = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
             if (corpus is null)
             {
-                console.WriteLineError("No .corpus directory found. Run `corpus init` first.");
+                console.WriteLineError("No .atomic directory found. Run `atomic init` first.");
                 return 3;
             }
 
-            var health = new CorpusHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
+            var health = new AtomicHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
             if (health.Graph is null || health.Index.NeedsRebuild)
             {
                 console.WriteLineError(health.Graph is null
-                    ? "This corpus hasn't been indexed yet. Run `corpus index` first."
+                    ? "This corpus hasn't been indexed yet. Run `atomic index` first."
                     : new IndexOutOfDateException().Message);
                 return 6;
             }
@@ -62,7 +62,7 @@ public class SiteCommand(
 
             if (!health.Index.UpToDate)
                 console.WriteLineWarning("The index is out of date, so the site may be missing recent changes. " +
-                                         "Run `corpus index` and then `corpus site` again, or keep `corpus watch --site` running.");
+                                         "Run `atomic index` and then `atomic site` again, or keep `atomic watch --site` running.");
 
             if (open)
                 _openInBrowser(result.IndexPage);

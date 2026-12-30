@@ -1,8 +1,8 @@
-namespace Corpus.Core.Tests;
+namespace Atomic.Core.Tests;
 
-public class CorpusDocumentContentTests
+public class AtomicDocumentContentTests
 {
-    private static CorpusDocumentContent Content(string markdown) => new(markdown, new MarkdownParser());
+    private static AtomicDocumentContent Content(string markdown) => new(markdown, new MarkdownParser());
 
     [Fact]
     public void ToSearchContent_RemovesTitleHeading_ButKeepsTitleWordsInBody()

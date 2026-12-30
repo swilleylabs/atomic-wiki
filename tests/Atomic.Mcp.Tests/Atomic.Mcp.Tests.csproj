@@ -19,9 +19,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Corpus.Mcp\Corpus.Mcp.csproj"/>
-        <!-- The CLI is referenced so corpus.dll lands next to the tests for the end-to-end stdio test. -->
-        <ProjectReference Include="..\..\src\Corpus.Cli\Corpus.Cli.csproj"/>
+        <ProjectReference Include="..\..\src\Atomic.Mcp\Atomic.Mcp.csproj"/>
+        <!-- The CLI is referenced so atomic.dll lands next to the tests for the end-to-end stdio test. -->
+        <ProjectReference Include="..\..\src\Atomic.Cli\Atomic.Cli.csproj"/>
     </ItemGroup>
 
 </Project>

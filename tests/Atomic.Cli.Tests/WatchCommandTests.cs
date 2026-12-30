@@ -1,13 +1,13 @@
 using System.Diagnostics;
-using Corpus.Cli.Commands;
-using Corpus.Core;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
-using Corpus.Engine.Lucene;
+using Atomic.Cli.Commands;
+using Atomic.Core;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
+using Atomic.Engine.Lucene;
 using NSubstitute;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public class WatchCommandTests
 {
@@ -19,8 +19,8 @@ public class WatchCommandTests
     [InlineData("notes/projects", true)]        // folder: renames and deletes raise no .md events
     [InlineData("notes/a.md.swp", false)]
     [InlineData("notes/.a.md~", false)]
-    [InlineData("notes/.corpus/index/graph.json", false)]
-    [InlineData("notes/.corpus/index/_0.cfs", false)]
+    [InlineData("notes/.atomic/index/graph.json", false)]
+    [InlineData("notes/.atomic/index/_0.cfs", false)]
     [InlineData("notes/.git/HEAD", false)]
     [InlineData("notes/.git/objects", false)]
     public void IsRelevant(string path, bool expected)
@@ -54,13 +54,13 @@ public class WatchCommandTests
         var console = Substitute.For<IConsole>();
         var fileSystem = Substitute.For<IFileSystem>();
         fileSystem.GetCurrentDirectory().Returns("/notes");
-        fileSystem.FindCorpusRoot("/notes").Returns(Corpus("/notes"));
+        fileSystem.FindAtomicRoot("/notes").Returns(Corpus("/notes"));
 
-        var result = new WatchCommand(console, fileSystem, Substitute.For<ICorpusEngine>(), new MarkdownParser())
+        var result = new WatchCommand(console, fileSystem, Substitute.For<IAtomicEngine>(), new MarkdownParser())
             .Execute(["watch", .. options]);
 
         Assert.Equal(2, result);
-        console.Received().WriteLineError("Usage: corpus watch [--site] [--limit <n>]");
+        console.Received().WriteLineError("Usage: atomic watch [--site] [--limit <n>]");
     }
 
     [Fact]
@@ -68,36 +68,36 @@ public class WatchCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = Substitute.For<IFileSystem>();
-        var engine = Substitute.For<ICorpusEngine>();
+        var engine = Substitute.For<IAtomicEngine>();
         fileSystem.GetCurrentDirectory().Returns("/notes");
-        fileSystem.FindCorpusRoot("/notes").Returns(Corpus("/notes"));
+        fileSystem.FindAtomicRoot("/notes").Returns(Corpus("/notes"));
         engine.NeedsRebuild(Arg.Any<string>()).Returns(true);
 
         var result = new WatchCommand(console, fileSystem, engine, new MarkdownParser()).Execute(["watch"]);
 
         Assert.Equal(6, result);
-        console.Received(1).WriteLineError(Arg.Is<string>(m => m.Contains("Run `corpus index`")));
-        engine.DidNotReceive().Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>());
+        console.Received(1).WriteLineError(Arg.Is<string>(m => m.Contains("Run `atomic index`")));
+        engine.DidNotReceive().Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>());
     }
 
     /// <summary>
-    /// Runs the real `corpus watch` process and checks that note changes reach the
+    /// Runs the real `atomic watch` process and checks that note changes reach the
     /// index on their own, without ever adding front matter to the notes.
     /// </summary>
     [Fact]
     public async Task Watch_KeepsTheIndexCurrent_WithoutModifyingNotes()
     {
-        var container = Path.Combine(Path.GetTempPath(), "corpus-watch-tests", Guid.NewGuid().ToString("N"));
+        var container = Path.Combine(Path.GetTempPath(), "atomic-watch-tests", Guid.NewGuid().ToString("N"));
         var root = Path.Combine(container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(root, Constants.CorpusDirName));
+        new AtomicInitializer().Initialize(Path.Combine(root, Constants.AtomicDirName));
         File.WriteAllText(Path.Combine(root, "kafka.md"), "# Kafka\n\nA log of events.\n");
 
-        var indexPath = Path.Combine(root, Constants.CorpusDirName, Constants.IndexDirName);
+        var indexPath = Path.Combine(root, Constants.AtomicDirName, Constants.IndexDirName);
         var engine = new LuceneEngine(new FileSystem());
         List<string> Search(string query) =>
             engine.Search(new SearchQuery(query), indexPath).Select(h => h.Path).Order().ToList();
 
-        using var watch = Process.Start(new ProcessStartInfo("dotnet", [Path.Combine(AppContext.BaseDirectory, "corpus.dll"), "watch"])
+        using var watch = Process.Start(new ProcessStartInfo("dotnet", [Path.Combine(AppContext.BaseDirectory, "atomic.dll"), "watch"])
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -137,26 +137,26 @@ public class WatchCommandTests
     }
 
     /// <summary>
-    /// Runs the real `corpus watch --site` process and checks that the web pages follow
+    /// Runs the real `atomic watch --site` process and checks that the web pages follow
     /// note changes: new notes get a page, links point at them, deleted notes lose theirs.
     /// </summary>
     [Fact]
     public async Task WatchSite_KeepsTheWebPagesCurrent()
     {
-        var container = Path.Combine(Path.GetTempPath(), "corpus-watch-tests", Guid.NewGuid().ToString("N"));
+        var container = Path.Combine(Path.GetTempPath(), "atomic-watch-tests", Guid.NewGuid().ToString("N"));
         var root = Path.Combine(container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(root, Constants.CorpusDirName));
+        new AtomicInitializer().Initialize(Path.Combine(root, Constants.AtomicDirName));
         var kafka = Path.Combine(root, "kafka.md");
         File.WriteAllText(kafka, "# Kafka\n\nA log of events.\n");
 
-        var site = Path.Combine(root, Constants.CorpusDirName, "site");
+        var site = Path.Combine(root, Constants.AtomicDirName, "site");
         string? Page(string relative)
         {
             var path = Path.Combine(site, relative);
             return File.Exists(path) ? File.ReadAllText(path) : null;
         }
 
-        using var watch = Process.Start(new ProcessStartInfo("dotnet", [Path.Combine(AppContext.BaseDirectory, "corpus.dll"), "watch", "--site"])
+        using var watch = Process.Start(new ProcessStartInfo("dotnet", [Path.Combine(AppContext.BaseDirectory, "atomic.dll"), "watch", "--site"])
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
@@ -210,11 +210,11 @@ public class WatchCommandTests
         Assert.Fail($"Timed out waiting for: {what}");
     }
 
-    private static CorpusPathFindResult Corpus(string root) => new()
+    private static AtomicPathFindResult Corpus(string root) => new()
     {
         Root = root,
-        CorpusDir = new CorpusDirectory { Exists = true, Path = Path.Combine(root, Constants.CorpusDirName) },
-        IndexDir = new CorpusDirectory { Exists = true, Path = Path.Combine(root, Constants.CorpusDirName, Constants.IndexDirName) },
-        CacheDir = new CorpusDirectory { Exists = true, Path = Path.Combine(root, Constants.CorpusDirName, Constants.CacheDirName) }
+        AtomicDir = new AtomicDirectory { Exists = true, Path = Path.Combine(root, Constants.AtomicDirName) },
+        IndexDir = new AtomicDirectory { Exists = true, Path = Path.Combine(root, Constants.AtomicDirName, Constants.IndexDirName) },
+        CacheDir = new AtomicDirectory { Exists = true, Path = Path.Combine(root, Constants.AtomicDirName, Constants.CacheDirName) }
     };
 }

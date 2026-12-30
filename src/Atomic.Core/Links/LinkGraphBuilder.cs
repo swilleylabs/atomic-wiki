@@ -1,4 +1,4 @@
-namespace Corpus.Core.Links;
+namespace Atomic.Core.Links;
 
 public static class LinkGraphBuilder
 {
@@ -7,7 +7,7 @@ public static class LinkGraphBuilder
     /// documents, not just changed ones: a new note can fix links in notes that
     /// did not change.
     /// </summary>
-    public static LinkGraph Build(IEnumerable<CorpusDocument> documents)
+    public static LinkGraph Build(IEnumerable<AtomicDocument> documents)
     {
         var docs = documents
             .Select(d => (Note: ToNote(d), Document: d))
@@ -51,7 +51,7 @@ public static class LinkGraphBuilder
         };
     }
 
-    private static GraphNote ToNote(CorpusDocument document)
+    private static GraphNote ToNote(AtomicDocument document)
     {
         var aliases = document.Content.FrontMatter?.Aliases?
             .Where(a => !string.IsNullOrWhiteSpace(a))

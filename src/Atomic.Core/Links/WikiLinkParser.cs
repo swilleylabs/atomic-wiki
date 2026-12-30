@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Corpus.Core.Links;
+namespace Atomic.Core.Links;
 
 /// <summary>A wiki-style link as written in a note: [[target#anchor|label]].</summary>
 public sealed record WikiLink(string Raw, string Target, string? Anchor, string? Label);

@@ -1,19 +1,19 @@
-using Corpus.Core;
-using Corpus.Core.Health;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core;
+using Atomic.Core.Health;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 /// <summary>
-/// corpus doctor: checks the corpus for problems and says how to fix each one.
+/// atomic doctor: checks the corpus for problems and says how to fix each one.
 /// Read-only: it never fixes anything itself. Exits 0 when there are no errors or
 /// warnings (informational notes don't count), 1 when it found problems.
 /// </summary>
 public class DoctorCommand(
     IConsole console,
     IFileSystem fileSystem,
-    ICorpusEngine engine,
+    IAtomicEngine engine,
     IMarkdownParser markdownParser,
     Func<string, bool>? editorExists = null) : ICommand
 {
@@ -31,21 +31,21 @@ public class DoctorCommand(
     {
         if (args.Length > 1)
         {
-            console.WriteLineError("Usage: corpus doctor");
+            console.WriteLineError("Usage: atomic doctor");
             return 2;
         }
 
         try
         {
-            var corpus = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+            var corpus = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
             if (corpus is null)
             {
-                console.WriteLineError("No .corpus directory found. Run `corpus init` first.");
+                console.WriteLineError("No .atomic directory found. Run `atomic init` first.");
                 return 3;
             }
 
             _problems = 0;
-            var report = new CorpusHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
+            var report = new AtomicHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
 
             CheckIndex(report.Index);
             if (report.Graph is not null)
@@ -54,7 +54,7 @@ public class DoctorCommand(
                 CheckAmbiguousLinks(report.AmbiguousLinks);
             }
             CheckTitles(report.Notes!.Untitled);
-            CheckEditor(fileSystem.PathCombine(corpus.CorpusDir.Path, Constants.ConfigFileName));
+            CheckEditor(fileSystem.PathCombine(corpus.AtomicDir.Path, Constants.ConfigFileName));
             if (report.Graph is not null)
                 ReportOrphans(report.Orphans);
             ReportMissingFrontMatter(report.Notes.WithoutFrontMatter, report.Index.Exists);
@@ -85,13 +85,13 @@ public class DoctorCommand(
     {
         if (!index.Exists)
         {
-            Error("This corpus hasn't been indexed yet, so search and links won't work. Run `corpus index`.");
+            Error("This corpus hasn't been indexed yet, so search and links won't work. Run `atomic index`.");
             return;
         }
 
         if (index.NeedsRebuild)
         {
-            Error("The search index was built by an older version of Corpus. Run `corpus index` to rebuild it.");
+            Error("The search index was built by an older version of Atomic. Run `atomic index` to rebuild it.");
             return;
         }
 
@@ -106,7 +106,7 @@ public class DoctorCommand(
             .Concat(index.MissingFromDisk.Select(p => $"{p} (deleted)"))
             .ToList();
         Warning($"{Count(changes.Count, "note")} changed since the last index. " +
-                "Run `corpus index`, or leave `corpus watch` running.", changes);
+                "Run `atomic index`, or leave `atomic watch` running.", changes);
     }
 
     private void CheckBrokenLinks(IReadOnlyList<GraphLink> broken)
@@ -149,33 +149,33 @@ public class DoctorCommand(
 
     private void CheckEditor(string configPath)
     {
-        var editor = CorpusConfig.ReadDefaultEditor(fileSystem, configPath);
+        var editor = AtomicConfig.ReadDefaultEditor(fileSystem, configPath);
         if (editor is null)
         {
-            Warning("No default_editor in .corpus/config.toml, so `corpus open` can't open notes. " +
+            Warning("No default_editor in .atomic/config.toml, so `atomic open` can't open notes. " +
                     "Add a line like: default_editor = \"code\"");
             return;
         }
 
         if (_editorExists(editor))
-            console.WriteLineSuccess($"Editor `{editor}` found (used by `corpus open`)");
+            console.WriteLineSuccess($"Editor `{editor}` found (used by `atomic open`)");
         else
-            Warning($"Editor `{editor}` wasn't found on your PATH, so `corpus open` may fail. " +
-                    "Set default_editor in .corpus/config.toml.");
+            Warning($"Editor `{editor}` wasn't found on your PATH, so `atomic open` may fail. " +
+                    "Set default_editor in .atomic/config.toml.");
     }
 
     private void ReportOrphans(IReadOnlyList<string> orphans)
     {
         if (orphans.Count > 0)
             Info($"{Count(orphans.Count, "note")} {(orphans.Count == 1 ? "has" : "have")} no links in or out. " +
-                 "That's fine for some notes; `corpus related <note>` suggests connections.", orphans);
+                 "That's fine for some notes; `atomic related <note>` suggests connections.", orphans);
     }
 
     private void ReportMissingFrontMatter(IReadOnlyList<string> notes, bool indexExists)
     {
         if (notes.Count > 0 && indexExists)
             Info($"{Count(notes.Count, "note")} {(notes.Count == 1 ? "has" : "have")} no front matter yet; " +
-                 "the next `corpus index` adds it.", notes);
+                 "the next `atomic index` adds it.", notes);
     }
 
     private void Error(string message)

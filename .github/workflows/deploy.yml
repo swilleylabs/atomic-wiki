@@ -1,12 +1,12 @@
 name: Main Deploy
 
 # Publishing a GitHub release (tag like v1.1.0) builds, tests, and publishes every
-# package at that version: the libraries and the `corpus` tool to nuget.org, and the
+# package at that version: the libraries and the `atomic` tool to nuget.org, and the
 # tool package as a release asset.
 #
 # Publishing uses NuGet trusted publishing: no stored API key. GitHub signs a short-lived
 # OIDC token for this run, and nuget.org swaps it for an API key that lasts one hour.
-# Needs, on nuget.org, a trusted publishing policy for repository swilleylabs/corpus and
+# Needs, on nuget.org, a trusted publishing policy for repository swilleylabs/atomic-wiki and
 # workflow file deploy.yml, and the NUGET_USER secret: the nuget.org profile name
 # (not the email address) that owns the policy.
 # https://learn.microsoft.com/nuget/nuget-org/trusted-publishing
@@ -33,7 +33,7 @@ jobs:
       with:
         dotnet-version: '10.0.x'
 
-    # v1.1.0 -> 1.1.0. NuGet already has 1.0.0, so tags must be above it.
+    # v1.1.0 -> 1.1.0
     - name: Version from release tag
       run: |
         version="${GITHUB_REF_NAME#v}"
@@ -44,18 +44,18 @@ jobs:
         echo "VERSION=$version" >> "$GITHUB_ENV"
 
     - name: Test
-      run: dotnet test corpus.slnx -c Release
+      run: dotnet test atomic.slnx -c Release
 
     - name: Pack
       run: |
-        for project in src/Corpus.Core src/Corpus.Engine.Lucene src/Corpus.Application src/Corpus.Cli; do
+        for project in src/Atomic.Core src/Atomic.Engine.Lucene src/Atomic.Application src/Atomic.Cli; do
           dotnet pack "$project" -c Release -o ./nupkg -p:Version="$VERSION"
         done
 
     - name: Attach the tool package to the release
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release upload "$GITHUB_REF_NAME" "./nupkg/SwilleyLabs.Corpus.$VERSION.nupkg" --clobber
+      run: gh release upload "$GITHUB_REF_NAME" "./nupkg/SwilleyLabs.Atomic.$VERSION.nupkg" --clobber
 
     # Right before pushing: the temporary key is only valid for an hour.
     - name: NuGet login (OIDC to temporary API key)

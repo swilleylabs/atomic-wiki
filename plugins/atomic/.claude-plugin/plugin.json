@@ -1,12 +1,13 @@
 {
-  "name": "corpus",
-  "displayName": "Corpus",
+  "name": "atomic",
+  "displayName": "Atomic",
   "version": "0.1.0",
-  "description": "Ask questions of your markdown notes, suggest [[links]], capture new notes, and check link health, using the read-only `corpus mcp` server.",
+  "description": "Ask questions of your markdown notes, suggest [[links]], capture new notes, and check link health, using the read-only `atomic mcp` server.",
   "author": {
     "name": "Swilley Labs"
   },
-  "repository": "https://github.com/swilleylabs/corpus",
+  "homepage": "https://atomic.wiki",
+  "repository": "https://github.com/swilleylabs/atomic-wiki",
   "license": "MIT",
   "keywords": ["notes", "knowledge-base", "markdown", "wiki-links", "mcp"]
 }

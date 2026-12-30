@@ -1,12 +1,12 @@
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
-/// <summary>corpus links &lt;note&gt;: a note's outgoing links, with broken and ambiguous ones flagged.</summary>
+/// <summary>atomic links &lt;note&gt;: a note's outgoing links, with broken and ambiguous ones flagged.</summary>
 public class LinksCommand(IConsole console, IFileSystem fileSystem) : ICommand
 {
-    private const string Usage = "Usage: corpus links <note | n>";
+    private const string Usage = "Usage: atomic links <note | n>";
 
     public bool Use(string command)
     {
@@ -60,7 +60,7 @@ public class LinksCommand(IConsole console, IFileSystem fileSystem) : ICommand
 
             if (targets.Count > 0)
             {
-                console.WriteLine($"─── {targets.Count} result(s) — use `corpus open <n>` to open ───");
+                console.WriteLine($"─── {targets.Count} result(s) — use `atomic open <n>` to open ───");
                 support.SaveResults(corpus, targets.Select(t => t.Path).ToList());
             }
 

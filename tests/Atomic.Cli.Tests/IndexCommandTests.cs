@@ -1,9 +1,9 @@
-using Corpus.Cli.Commands;
-using Corpus.Core;
-using Corpus.Core.IO;
+using Atomic.Cli.Commands;
+using Atomic.Core;
+using Atomic.Core.IO;
 using NSubstitute;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public class IndexCommandTests
 {
@@ -27,19 +27,19 @@ public class IndexCommandTests
     }
 
     [Fact]
-    public void Execute_ReturnsThree_WhenCorpusRootCannotBeFound()
+    public void Execute_ReturnsThree_WhenAtomicRootCannotBeFound()
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
-        fileSystem.FindCorpusRoot(TestPaths.Root).Returns((CorpusPathFindResult?)null);
+        var engine = Substitute.For<IAtomicEngine>();
+        fileSystem.FindAtomicRoot(TestPaths.Root).Returns((AtomicPathFindResult?)null);
         var sut = CreateCommand(console, fileSystem, engine);
 
         var result = sut.Execute(["index"]);
 
         Assert.Equal(3, result);
-        console.Received(1).WriteLineError("No .corpus directory found. Run `corpus init` first.");
-        engine.DidNotReceive().Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>());
+        console.Received(1).WriteLineError("No .atomic directory found. Run `atomic init` first.");
+        engine.DidNotReceive().Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>());
         fileSystem.DidNotReceive().DeleteDirectory(Arg.Any<string>(), Arg.Any<bool>());
         fileSystem.DidNotReceive().CreateDirectory(Arg.Any<string>());
     }
@@ -49,26 +49,26 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
-        var indexedDocuments = new List<CorpusDocument>();
+        var engine = Substitute.For<IAtomicEngine>();
+        var indexedDocuments = new List<AtomicDocument>();
         var indexPaths = new List<string>();
-        engine.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        engine.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
         var sut = CreateCommand(console, fileSystem, engine);
 
         var firstFile = Path.Combine(TestPaths.Root, "one.md");
         var secondFile = Path.Combine(TestPaths.Root, "notes", "two.md");
-        var corpusFile = Path.Combine(TestPaths.Root, Constants.CorpusDirName, "ignored.md");
+        var atomicFile = Path.Combine(TestPaths.Root, Constants.AtomicDirName, "ignored.md");
         var gitFile = Path.Combine(TestPaths.Root, ".git", "ignored.md");
 
         fileSystem.EnumerateFiles(TestPaths.Root, "*.md", SearchOption.AllDirectories)
-            .Returns([firstFile, secondFile, corpusFile, gitFile]);
+            .Returns([firstFile, secondFile, atomicFile, gitFile]);
         fileSystem.ReadAllText(firstFile).Returns("---\ncreatedAt: 2024-01-01\n---\n# One");
         fileSystem.ReadAllText(secondFile).Returns("---\ncreatedAt: 2024-01-02\n---\n# Two");
 
-        engine.When(x => x.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()))
+        engine.When(x => x.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()))
             .Do(call =>
             {
-                indexedDocuments.Add(call.ArgAt<CorpusDocument>(0));
+                indexedDocuments.Add(call.ArgAt<AtomicDocument>(0));
                 indexPaths.Add(call.ArgAt<string>(1));
             });
 
@@ -89,8 +89,8 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
-        engine.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        var engine = Substitute.For<IAtomicEngine>();
+        engine.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
         var sut = CreateCommand(console, fileSystem, engine);
 
         var fileWithoutFrontMatter = Path.Combine(TestPaths.Root, "no-frontmatter.md");
@@ -114,10 +114,10 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
-        var indexedDocuments = new List<CorpusDocument>();
-        engine.When(x => x.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()))
-            .Do(call => indexedDocuments.Add(call.ArgAt<CorpusDocument>(0)));
+        var engine = Substitute.For<IAtomicEngine>();
+        var indexedDocuments = new List<AtomicDocument>();
+        engine.When(x => x.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()))
+            .Do(call => indexedDocuments.Add(call.ArgAt<AtomicDocument>(0)));
         var sut = CreateCommand(console, fileSystem, engine);
 
         var fileWithoutFrontMatter = Path.Combine(TestPaths.Root, "notes", "no-frontmatter.md");
@@ -136,9 +136,9 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
+        var engine = Substitute.For<IAtomicEngine>();
         // The engine skips every file as unchanged; the graph must still cover all of them.
-        engine.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(false);
+        engine.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(false);
         var sut = CreateCommand(console, fileSystem, engine);
 
         var a = Path.Combine(TestPaths.Root, "a.md");
@@ -166,10 +166,10 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
+        var engine = Substitute.For<IAtomicEngine>();
         engine.NeedsRebuild(TestPaths.IndexPath).Returns(true);
         var hashes = new List<string>();
-        engine.When(x => x.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()))
+        engine.When(x => x.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()))
             .Do(call => hashes.Add(call.ArgAt<string>(2)));
         var file = Path.Combine(TestPaths.Root, "a.md");
         fileSystem.EnumerateFiles(TestPaths.Root, "*.md", SearchOption.AllDirectories).Returns([file]);
@@ -189,9 +189,9 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
+        var engine = Substitute.For<IAtomicEngine>();
         // Both files are unchanged and skipped; they must still count as existing.
-        engine.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(false);
+        engine.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(false);
         engine.RemoveMissing(Arg.Any<IEnumerable<string>>(), TestPaths.IndexPath).Returns(["gone.md", "old.md"]);
         var a = Path.Combine(TestPaths.Root, "a.md");
         var b = Path.Combine(TestPaths.Root, "notes", "b.md");
@@ -213,7 +213,7 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
+        var engine = Substitute.For<IAtomicEngine>();
         fileSystem.EnumerateFiles(TestPaths.Root, "*.md", SearchOption.AllDirectories).Returns([]);
         var sut = CreateCommand(console, fileSystem, engine);
 
@@ -244,8 +244,8 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
-        engine.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        var engine = Substitute.For<IAtomicEngine>();
+        engine.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
         var sut = CreateCommand(console, fileSystem, engine);
 
         var firstFile = Path.Combine(TestPaths.Root, "one.md");
@@ -259,7 +259,7 @@ public class IndexCommandTests
         fileSystem.Received(1).DeleteDirectory(TestPaths.IndexPath, true);
         fileSystem.Received(1).CreateDirectory(TestPaths.IndexPath);
         engine.Received(1).Index(
-            Arg.Any<CorpusDocument>(),
+            Arg.Any<AtomicDocument>(),
             TestPaths.IndexPath,
             string.Empty); // Empty hash when force flag is used
     }
@@ -269,8 +269,8 @@ public class IndexCommandTests
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = CreateFileSystem();
-        var engine = Substitute.For<ICorpusEngine>();
-        engine.Index(Arg.Any<CorpusDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        var engine = Substitute.For<IAtomicEngine>();
+        engine.Index(Arg.Any<AtomicDocument>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
         var sut = CreateCommand(console, fileSystem, engine);
 
         var firstFile = Path.Combine(TestPaths.Root, "one.md");
@@ -285,7 +285,7 @@ public class IndexCommandTests
         fileSystem.DidNotReceive().DeleteDirectory(Arg.Any<string>(), Arg.Any<bool>());
         fileSystem.DidNotReceive().CreateDirectory(Arg.Any<string>());
         engine.Received(1).Index(
-            Arg.Any<CorpusDocument>(),
+            Arg.Any<AtomicDocument>(),
             TestPaths.IndexPath,
             Arg.Is<string>(hash => !string.IsNullOrEmpty(hash))); // Hash is provided when force flag is not used
     }
@@ -309,32 +309,32 @@ public class IndexCommandTests
     private static IndexCommand CreateCommand(
         IConsole? console = null,
         IFileSystem? fileSystem = null,
-        ICorpusEngine? engine = null)
+        IAtomicEngine? engine = null)
     {
         return new IndexCommand(
             console ?? Substitute.For<IConsole>(),
             fileSystem ?? CreateFileSystem(),
-            engine ?? Substitute.For<ICorpusEngine>(),
+            engine ?? Substitute.For<IAtomicEngine>(),
             new MarkdownParser());
     }
 
     private static IFileSystem CreateFileSystem()
     {
         var fileSystem = Substitute.For<IFileSystem>();
-        var findResult = new CorpusPathFindResult
+        var findResult = new AtomicPathFindResult
         {
             Root = TestPaths.Root,
-            CorpusDir = new CorpusDirectory
+            AtomicDir = new AtomicDirectory
             {
                 Exists = true,
-                Path = TestPaths.CorpusPath
+                Path = TestPaths.AtomicPath
             },
-            IndexDir = new CorpusDirectory
+            IndexDir = new AtomicDirectory
             {
                 Exists = true,
                 Path = TestPaths.IndexPath
             },
-            CacheDir = new CorpusDirectory
+            CacheDir = new AtomicDirectory
             {
                 Exists = true,
                 Path = TestPaths.CachePath
@@ -342,7 +342,7 @@ public class IndexCommandTests
         };
 
         fileSystem.GetCurrentDirectory().Returns(TestPaths.Root);
-        fileSystem.FindCorpusRoot(TestPaths.Root).Returns(findResult);
+        fileSystem.FindAtomicRoot(TestPaths.Root).Returns(findResult);
         fileSystem.PathCombine(Arg.Any<string[]>())
             .Returns(call => Path.Combine(call.ArgAt<string[]>(0)));
         fileSystem.GetRelativePath(Arg.Any<string>(), Arg.Any<string>())
@@ -353,9 +353,9 @@ public class IndexCommandTests
 
     private static class TestPaths
     {
-        public static readonly string Root = Path.GetFullPath("corpus-root");
-        public static readonly string CorpusPath = Path.Combine(Root, Constants.CorpusDirName);
-        public static readonly string IndexPath = Path.Combine(CorpusPath, Constants.IndexDirName);
-        public static readonly string CachePath = Path.Combine(CorpusPath, Constants.CacheDirName);
+        public static readonly string Root = Path.GetFullPath("atomic-root");
+        public static readonly string AtomicPath = Path.Combine(Root, Constants.AtomicDirName);
+        public static readonly string IndexPath = Path.Combine(AtomicPath, Constants.IndexDirName);
+        public static readonly string CachePath = Path.Combine(AtomicPath, Constants.CacheDirName);
     }
 }

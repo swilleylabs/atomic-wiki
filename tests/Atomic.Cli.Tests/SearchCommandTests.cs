@@ -1,16 +1,16 @@
-using Corpus.Cli.Commands;
-using Corpus.Core;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Cli.Commands;
+using Atomic.Core;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 using NSubstitute;
 
-namespace Corpus.Cli.Tests;
+namespace Atomic.Cli.Tests;
 
 public class SearchCommandTests
 {
-    private static readonly string Root = Path.GetFullPath("corpus-root");
-    private static readonly string IndexPath = Path.Combine(Root, Constants.CorpusDirName, Constants.IndexDirName);
-    private static readonly string CachePath = Path.Combine(Root, Constants.CorpusDirName, Constants.CacheDirName);
+    private static readonly string Root = Path.GetFullPath("atomic-root");
+    private static readonly string IndexPath = Path.Combine(Root, Constants.AtomicDirName, Constants.IndexDirName);
+    private static readonly string CachePath = Path.Combine(Root, Constants.AtomicDirName, Constants.CacheDirName);
 
     [Fact]
     public void Execute_FuzzyResults_AreLabeledAsCloseMatches()
@@ -111,7 +111,7 @@ public class SearchCommandTests
         var result = new SearchCommand(console, fileSystem, engine).Execute(["search", "events"]);
 
         Assert.Equal(6, result);
-        console.Received(1).WriteLineError(Arg.Is<string>(m => m.Contains("Run `corpus index`")));
+        console.Received(1).WriteLineError(Arg.Is<string>(m => m.Contains("Run `atomic index`")));
     }
 
     /// <summary>Builds a real link graph and makes the substitute file system return it.</summary>
@@ -119,7 +119,7 @@ public class SearchCommandTests
     {
         var parser = new MarkdownParser();
         var graph = LinkGraphBuilder.Build(
-            notes.Select(n => new CorpusDocument(n.Path, new CorpusDocumentContent(n.Markdown, parser))));
+            notes.Select(n => new AtomicDocument(n.Path, new AtomicDocumentContent(n.Markdown, parser))));
 
         var capture = Substitute.For<IFileSystem>();
         capture.PathCombine(Arg.Any<string[]>()).Returns(call => Path.Combine(call.ArgAt<string[]>(0)));
@@ -132,19 +132,19 @@ public class SearchCommandTests
         fileSystem.ReadAllText(graphPath).Returns(json!);
     }
 
-    private static (IConsole, IFileSystem, ICorpusEngine) Create()
+    private static (IConsole, IFileSystem, IAtomicEngine) Create()
     {
         var console = Substitute.For<IConsole>();
         var fileSystem = Substitute.For<IFileSystem>();
-        var engine = Substitute.For<ICorpusEngine>();
+        var engine = Substitute.For<IAtomicEngine>();
 
         fileSystem.GetCurrentDirectory().Returns(Root);
-        fileSystem.FindCorpusRoot(Root).Returns(new CorpusPathFindResult
+        fileSystem.FindAtomicRoot(Root).Returns(new AtomicPathFindResult
         {
             Root = Root,
-            CorpusDir = new CorpusDirectory { Exists = true, Path = Path.Combine(Root, Constants.CorpusDirName) },
-            IndexDir = new CorpusDirectory { Exists = true, Path = IndexPath },
-            CacheDir = new CorpusDirectory { Exists = true, Path = CachePath }
+            AtomicDir = new AtomicDirectory { Exists = true, Path = Path.Combine(Root, Constants.AtomicDirName) },
+            IndexDir = new AtomicDirectory { Exists = true, Path = IndexPath },
+            CacheDir = new AtomicDirectory { Exists = true, Path = CachePath }
         });
         fileSystem.DirectoryExists(IndexPath).Returns(true);
         fileSystem.PathCombine(Arg.Any<string[]>()).Returns(call => Path.Combine(call.ArgAt<string[]>(0)));

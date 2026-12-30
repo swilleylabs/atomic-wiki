@@ -19,7 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Corpus.Core\Corpus.Core.csproj"/>
+        <ProjectReference Include="..\..\src\Atomic.Core\Atomic.Core.csproj"/>
     </ItemGroup>
 
 </Project>

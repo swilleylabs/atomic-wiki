@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Core.Health;
+namespace Atomic.Core.Health;
 
 /// <summary>How the last index compares with the notes on disk. Paths are corpus-relative with '/', sorted.</summary>
 public sealed record IndexState(
@@ -32,7 +32,7 @@ public sealed record NoteFacts(
     IReadOnlyList<string> Untitled,
     IReadOnlyList<string> WithoutFrontMatter);
 
-/// <summary>Everything `corpus doctor`, `corpus stats`, and the MCP corpus_info tool report on.</summary>
+/// <summary>Everything `atomic doctor`, `atomic stats`, and the MCP atomic_info tool report on.</summary>
 public sealed record HealthReport(
     string Root,
     IReadOnlyList<string> NotesOnDisk,
@@ -48,7 +48,7 @@ public sealed record HealthReport(
 }
 
 /// <summary>Inspects a corpus without changing anything.</summary>
-public sealed partial class CorpusHealth(IFileSystem fileSystem, ICorpusEngine engine, IMarkdownParser markdownParser)
+public sealed partial class AtomicHealth(IFileSystem fileSystem, IAtomicEngine engine, IMarkdownParser markdownParser)
 {
     public const int MostLinkedCount = 5;
 
@@ -56,7 +56,7 @@ public sealed partial class CorpusHealth(IFileSystem fileSystem, ICorpusEngine e
     /// Also read every note for word counts, tags, titles, and front matter. Index and
     /// link checks only need file names, times, and the link graph.
     /// </param>
-    public HealthReport Inspect(CorpusPathFindResult corpus, bool readNotes)
+    public HealthReport Inspect(AtomicPathFindResult corpus, bool readNotes)
     {
         var indexPath = corpus.IndexDir.Path;
         var store = new LinkGraphStore(fileSystem);
@@ -85,7 +85,7 @@ public sealed partial class CorpusHealth(IFileSystem fileSystem, ICorpusEngine e
             readNotes ? ReadNoteFacts(corpus.Root, notesOnDisk) : null);
     }
 
-    private IndexState GetIndexState(CorpusPathFindResult corpus, LinkGraph? graph, List<string> onDisk, string graphPath)
+    private IndexState GetIndexState(AtomicPathFindResult corpus, LinkGraph? graph, List<string> onDisk, string graphPath)
     {
         if (graph is null)
             return new IndexState(false, engine.NeedsRebuild(corpus.IndexDir.Path), null, [], onDisk, []);
@@ -139,7 +139,7 @@ public sealed partial class CorpusHealth(IFileSystem fileSystem, ICorpusEngine e
 
         foreach (var path in notes)
         {
-            var content = new CorpusDocumentContent(
+            var content = new AtomicDocumentContent(
                 fileSystem.ReadAllText(fileSystem.PathCombine(root, path)), markdownParser);
 
             words += WordRegex().Count(content.MarkdownBody.Length > 0 ? content.ToSearchContent() : "")

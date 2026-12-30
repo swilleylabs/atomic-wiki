@@ -1,28 +1,28 @@
-using Corpus.Cli.Watching;
-using Corpus.Core;
-using Corpus.Core.Health;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
-using Corpus.Core.Site;
+using Atomic.Cli.Watching;
+using Atomic.Core;
+using Atomic.Core.Health;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
+using Atomic.Core.Site;
 using SystemConsole = System.Console;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 /// <summary>
-/// corpus watch: keeps the index current while it runs. Indexes once at start, then
-/// after each burst of file changes runs the same incremental pass as `corpus index`,
+/// atomic watch: keeps the index current while it runs. Indexes once at start, then
+/// after each burst of file changes runs the same incremental pass as `atomic index`,
 /// except that it never writes front matter, so files you're editing are never touched.
-/// With --site it also rebuilds the `corpus site` pages after each pass that changed notes.
+/// With --site it also rebuilds the `atomic site` pages after each pass that changed notes.
 /// </summary>
 public class WatchCommand(
     IConsole console,
     IFileSystem fileSystem,
-    ICorpusEngine engine,
+    IAtomicEngine engine,
     IMarkdownParser markdownParser) : ICommand
 {
     private static readonly TimeSpan LoopInterval = TimeSpan.FromMilliseconds(100);
     private const int MaxNamesShown = 3;
-    private const string Usage = "Usage: corpus watch [--site] [--limit <n>]";
+    private const string Usage = "Usage: atomic watch [--site] [--limit <n>]";
 
     private HashSet<string> _knownProblems = [];
     private bool _site;
@@ -35,10 +35,10 @@ public class WatchCommand(
 
     public int Execute(string[] args)
     {
-        var findResult = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+        var findResult = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
         if (findResult is null)
         {
-            console.WriteLineError("No .corpus directory found. Run `corpus init` first.");
+            console.WriteLineError("No .atomic directory found. Run `atomic init` first.");
             return 3;
         }
 
@@ -51,7 +51,7 @@ public class WatchCommand(
 
         try
         {
-            // Rebuilding drops the whole index; leave that to an explicit `corpus index`.
+            // Rebuilding drops the whole index; leave that to an explicit `atomic index`.
             if (engine.NeedsRebuild(findResult.IndexDir.Path))
             {
                 console.WriteLineError(new IndexOutOfDateException().Message);
@@ -72,10 +72,10 @@ public class WatchCommand(
         }
     }
 
-    private int Watch(CorpusPathFindResult corpus, int? limit)
+    private int Watch(AtomicPathFindResult corpus, int? limit)
     {
         var root = corpus.Root;
-        var indexer = new CorpusIndexer(fileSystem, engine, markdownParser);
+        var indexer = new AtomicIndexer(fileSystem, engine, markdownParser);
         var batch = new ChangeBatch();
         using var wake = new AutoResetEvent(false);
         using var stop = new CancellationTokenSource();
@@ -174,7 +174,7 @@ public class WatchCommand(
         }
     }
 
-    private void RunPass(CorpusIndexer indexer, CorpusPathFindResult corpus, bool initial)
+    private void RunPass(AtomicIndexer indexer, AtomicPathFindResult corpus, bool initial)
     {
         try
         {
@@ -204,7 +204,7 @@ public class WatchCommand(
         }
         catch (Exception ex)
         {
-            // e.g. `corpus index` holds the index lock right now. The next change retries.
+            // e.g. `atomic index` holds the index lock right now. The next change retries.
             console.WriteLineError($"[{Now()}] Index failed: {ex.Message} Will retry on the next change.");
         }
     }
@@ -213,11 +213,11 @@ public class WatchCommand(
     /// Rebuilds the web pages from the index just written. Returns text for the status line;
     /// on failure reports the error and tries again after the next pass.
     /// </summary>
-    private string UpdateSite(CorpusPathFindResult corpus)
+    private string UpdateSite(AtomicPathFindResult corpus)
     {
         try
         {
-            var health = new CorpusHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
+            var health = new AtomicHealth(fileSystem, engine, markdownParser).Inspect(corpus, readNotes: true);
             if (health.Graph is null)
                 throw new InvalidOperationException("The link graph wasn't written.");
 
@@ -249,12 +249,12 @@ public class WatchCommand(
 
     /// <summary>
     /// Whether a file event can affect the index: a note, or something without an
-    /// extension (usually a folder), outside .corpus/ and .git/.
+    /// extension (usually a folder), outside .atomic/ and .git/.
     /// </summary>
     internal static bool IsRelevant(string fullPath)
     {
         var separator = Path.DirectorySeparatorChar;
-        if (fullPath.Contains($"{separator}{Constants.CorpusDirName}{separator}", StringComparison.OrdinalIgnoreCase) ||
+        if (fullPath.Contains($"{separator}{Constants.AtomicDirName}{separator}", StringComparison.OrdinalIgnoreCase) ||
             fullPath.Contains($"{separator}.git{separator}", StringComparison.OrdinalIgnoreCase))
         {
             return false;

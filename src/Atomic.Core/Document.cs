@@ -2,23 +2,23 @@
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace Corpus.Core;
+namespace Atomic.Core;
 
-public class CorpusDocument(string filePath, CorpusDocumentContent content)
+public class AtomicDocument(string filePath, AtomicDocumentContent content)
 {
     public string FilePath { get; } = filePath;
     public string Id { get; } = content.FrontMatter?.PermanentId ?? "";
     public string Title { get; } = content.GetTitle();
-    public CorpusDocumentContent Content => content;
+    public AtomicDocumentContent Content => content;
 }
 
-public record CorpusDocumentContent
+public record AtomicDocumentContent
 {
     public DocumentMeta? FrontMatter { get; }
     public string Value { get; }
     public string MarkdownBody { get; }
 
-    public CorpusDocumentContent(string? markdown, IMarkdownParser markdownParser)
+    public AtomicDocumentContent(string? markdown, IMarkdownParser markdownParser)
     {
         Value = markdown ?? string.Empty;
         if (string.IsNullOrWhiteSpace(Value))
@@ -142,7 +142,7 @@ public class DocumentMeta
     public string Type { get; init; } = "default";
     public List<string> Tags { get; set; } = [];
     // Other names [[links]] can use for this note. Null so it stays out of
-    // front matter that Corpus writes unless the user adds it.
+    // front matter that Atomic writes unless the user adds it.
     public List<string>? Aliases { get; set; }
     public bool Pinned { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;

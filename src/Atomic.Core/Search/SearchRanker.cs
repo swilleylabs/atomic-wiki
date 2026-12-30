@@ -1,6 +1,6 @@
-using Corpus.Core.Links;
+using Atomic.Core.Links;
 
-namespace Corpus.Core.Search;
+namespace Atomic.Core.Search;
 
 /// <summary>A search hit with its final score and how that score was reached.</summary>
 public sealed record RankedHit(SearchHit Hit, int BacklinkCount, double LinkBoost, double Score)

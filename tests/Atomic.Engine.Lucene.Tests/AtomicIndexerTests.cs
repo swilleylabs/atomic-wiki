@@ -1,26 +1,26 @@
-using Corpus.Core;
-using Corpus.Core.Indexing;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core;
+using Atomic.Core.Indexing;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Engine.Lucene.Tests;
+namespace Atomic.Engine.Lucene.Tests;
 
-/// <summary>The indexing pass shared by `corpus index` and `corpus watch`, on a real corpus and index.</summary>
-public sealed class CorpusIndexerTests : IDisposable
+/// <summary>The indexing pass shared by `atomic index` and `atomic watch`, on a real corpus and index.</summary>
+public sealed class AtomicIndexerTests : IDisposable
 {
-    private readonly string _container = Path.Combine(Path.GetTempPath(), "corpus-indexer-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _container = Path.Combine(Path.GetTempPath(), "atomic-indexer-tests", Guid.NewGuid().ToString("N"));
     private readonly FileSystem _fileSystem = new();
-    private readonly CorpusPathFindResult _corpus;
-    private readonly CorpusIndexer _sut;
+    private readonly AtomicPathFindResult _corpus;
+    private readonly AtomicIndexer _sut;
     private readonly LuceneEngine _engine;
 
-    public CorpusIndexerTests()
+    public AtomicIndexerTests()
     {
         var root = Path.Combine(_container, "notes");
-        new CorpusInitializer().Initialize(Path.Combine(root, Constants.CorpusDirName));
-        _corpus = _fileSystem.FindCorpusRoot(root)!;
+        new AtomicInitializer().Initialize(Path.Combine(root, Constants.AtomicDirName));
+        _corpus = _fileSystem.FindAtomicRoot(root)!;
         _engine = new LuceneEngine(_fileSystem);
-        _sut = new CorpusIndexer(_fileSystem, _engine, new MarkdownParser());
+        _sut = new AtomicIndexer(_fileSystem, _engine, new MarkdownParser());
     }
 
     public void Dispose()

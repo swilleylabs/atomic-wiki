@@ -2,10 +2,10 @@ using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-namespace Corpus.Mcp.Tests;
+namespace Atomic.Mcp.Tests;
 
 /// <summary>
-/// Starts the real `corpus mcp` process and talks to it with the SDK's MCP client,
+/// Starts the real `atomic mcp` process and talks to it with the SDK's MCP client,
 /// the same way Claude Code or Claude Desktop would.
 /// </summary>
 public sealed class StdioServerTests : IAsyncLifetime
@@ -15,12 +15,12 @@ public sealed class StdioServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var cliPath = Path.Combine(AppContext.BaseDirectory, "corpus.dll");
+        var cliPath = Path.Combine(AppContext.BaseDirectory, "atomic.dll");
         Assert.True(File.Exists(cliPath), $"CLI not found at {cliPath}");
 
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
-            Name = "corpus",
+            Name = "atomic",
             Command = "dotnet",
             Arguments = [cliPath, "mcp", "--root", _corpus.Root],
             // Start somewhere else on purpose: clients launch servers from arbitrary folders.
@@ -43,7 +43,7 @@ public sealed class StdioServerTests : IAsyncLifetime
         var tools = await _client.ListToolsAsync();
 
         Assert.Equal(
-            ["backlinks", "corpus_info", "links", "list_notes", "read_note", "related_notes", "search"],
+            ["atomic_info", "backlinks", "links", "list_notes", "read_note", "related_notes", "search"],
             tools.Select(t => t.Name).Order());
 
         Assert.All(tools, tool =>
@@ -61,8 +61,8 @@ public sealed class StdioServerTests : IAsyncLifetime
     public async Task Server_ReportsItsNameAndInstructions()
     {
         Assert.NotNull(_client.ServerInfo);
-        Assert.Equal(CorpusMcpServer.ServerName, _client.ServerInfo.Name);
-        Assert.Equal(CorpusMcpServer.Instructions, _client.ServerInstructions);
+        Assert.Equal(AtomicMcpServer.ServerName, _client.ServerInfo.Name);
+        Assert.Equal(AtomicMcpServer.Instructions, _client.ServerInstructions);
         await Task.CompletedTask;
     }
 

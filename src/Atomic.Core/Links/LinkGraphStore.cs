@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Corpus.Core.IO;
+using Atomic.Core.IO;
 
-namespace Corpus.Core.Links;
+namespace Atomic.Core.Links;
 
 /// <summary>Reads and writes the link graph as JSON inside the index directory.</summary>
 public sealed class LinkGraphStore(IFileSystem fileSystem)

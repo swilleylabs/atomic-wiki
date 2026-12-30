@@ -1,13 +1,13 @@
-using Corpus.Core;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Cli.Commands;
+namespace Atomic.Cli.Commands;
 
 /// <summary>Shared setup for commands that read the link graph.</summary>
 internal sealed class LinkGraphCommandSupport(IConsole console, IFileSystem fileSystem)
 {
-    public sealed record Context(CorpusPathFindResult Corpus, LinkGraph Graph, GraphNote Note);
+    public sealed record Context(AtomicPathFindResult Corpus, LinkGraph Graph, GraphNote Note);
 
     /// <summary>
     /// Finds the corpus, loads the graph, and resolves the note named in args[1..].
@@ -26,17 +26,17 @@ internal sealed class LinkGraphCommandSupport(IConsole console, IFileSystem file
             return 2;
         }
 
-        var corpus = fileSystem.FindCorpusRoot(fileSystem.GetCurrentDirectory());
+        var corpus = fileSystem.FindAtomicRoot(fileSystem.GetCurrentDirectory());
         if (corpus is null)
         {
-            console.WriteLineError("No .corpus directory found. Run `corpus init` first.");
+            console.WriteLineError("No .atomic directory found. Run `atomic init` first.");
             return 3;
         }
 
         var graph = new LinkGraphStore(fileSystem).Load(corpus.IndexDir.Path);
         if (graph is null)
         {
-            console.WriteLineError("No link graph found. Run `corpus index` first.");
+            console.WriteLineError("No link graph found. Run `atomic index` first.");
             return 6;
         }
 
@@ -51,8 +51,8 @@ internal sealed class LinkGraphCommandSupport(IConsole console, IFileSystem file
         return 0;
     }
 
-    /// <summary>Saves result paths so `corpus open &lt;n&gt;` opens them, like search does.</summary>
-    public void SaveResults(CorpusPathFindResult corpus, IReadOnlyList<string> paths)
+    /// <summary>Saves result paths so `atomic open &lt;n&gt;` opens them, like search does.</summary>
+    public void SaveResults(AtomicPathFindResult corpus, IReadOnlyList<string> paths)
     {
         if (paths.Count == 0)
             return;
@@ -63,7 +63,7 @@ internal sealed class LinkGraphCommandSupport(IConsole console, IFileSystem file
 
     public static string Describe(GraphNote note) => $"{note.Title} ({note.Path})";
 
-    private int FindByResultNumber(CorpusPathFindResult corpus, LinkGraph graph, int number, out GraphNote? note)
+    private int FindByResultNumber(AtomicPathFindResult corpus, LinkGraph graph, int number, out GraphNote? note)
     {
         note = null;
 
@@ -83,7 +83,7 @@ internal sealed class LinkGraphCommandSupport(IConsole console, IFileSystem file
         note = graph.FindNote(results[number - 1]);
         if (note is null)
         {
-            console.WriteLineError($"Note is not in the link graph: {results[number - 1]}. Run `corpus index`.");
+            console.WriteLineError($"Note is not in the link graph: {results[number - 1]}. Run `atomic index`.");
             return 10;
         }
 

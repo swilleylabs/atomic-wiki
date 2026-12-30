@@ -1,6 +1,6 @@
-using Corpus.Core.Links;
+using Atomic.Core.Links;
 
-namespace Corpus.Core.Tests;
+namespace Atomic.Core.Tests;
 
 public class LinkResolverTests
 {

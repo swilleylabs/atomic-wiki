@@ -1,15 +1,15 @@
-using Corpus.Core.IO;
-using Corpus.Core.Links;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
 
-namespace Corpus.Core.Tests;
+namespace Atomic.Core.Tests;
 
 /// <summary>
-/// `corpus watch` rewrites graph.json while other processes (the MCP server, `corpus links`)
+/// `atomic watch` rewrites graph.json while other processes (the MCP server, `atomic links`)
 /// read it. A reader must always see a whole graph, never an empty or half-written file.
 /// </summary>
 public sealed class LinkGraphStoreConcurrencyTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "corpus-graph-race", Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "atomic-graph-race", Guid.NewGuid().ToString("N"));
 
     public LinkGraphStoreConcurrencyTests() => Directory.CreateDirectory(_dir);
 
@@ -22,7 +22,7 @@ public sealed class LinkGraphStoreConcurrencyTests : IDisposable
         var parser = new MarkdownParser();
         // Big enough that a non-atomic write is visibly in progress for a while.
         var graph = LinkGraphBuilder.Build(Enumerable.Range(0, 300).Select(i =>
-            new CorpusDocument($"note-{i}.md", new CorpusDocumentContent($"# Note {i}\n\n[[note-{(i + 1) % 300}]]", parser))));
+            new AtomicDocument($"note-{i}.md", new AtomicDocumentContent($"# Note {i}\n\n[[note-{(i + 1) % 300}]]", parser))));
         store.Save(graph, _dir);
 
         using var stop = new CancellationTokenSource();

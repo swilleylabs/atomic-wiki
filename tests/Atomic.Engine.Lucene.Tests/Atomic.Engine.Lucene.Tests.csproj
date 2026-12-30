@@ -19,7 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Corpus.Engine.Lucene\Corpus.Engine.Lucene.csproj"/>
+        <ProjectReference Include="..\..\src\Atomic.Engine.Lucene\Atomic.Engine.Lucene.csproj"/>
     </ItemGroup>
 
 </Project>

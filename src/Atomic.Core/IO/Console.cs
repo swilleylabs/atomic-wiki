@@ -1,6 +1,6 @@
 using Spectre.Console;
 
-namespace Corpus.Core.IO;
+namespace Atomic.Core.IO;
 
 public interface IConsole
 {
