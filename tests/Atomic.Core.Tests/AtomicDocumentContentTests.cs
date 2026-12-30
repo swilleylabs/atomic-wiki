@@ -4,6 +4,17 @@ public class AtomicDocumentContentTests
 {
     private static AtomicDocumentContent Content(string markdown) => new(markdown, new MarkdownParser());
 
+    // Without a recursion limit in the YAML parser this overflows the stack, which can't be
+    // caught and would let one note kill the process (`atomic watch`, the MCP server).
+    [Fact]
+    public void DeeplyNestedFrontMatter_ThrowsInsteadOfOverflowingTheStack()
+    {
+        const int depth = 20_000;
+        var nested = new string('[', depth) + new string(']', depth);
+
+        Assert.ThrowsAny<YamlDotNet.Core.YamlException>(() => Content($"---\nextra:\n  k: {nested}\n---\n# Note"));
+    }
+
     [Fact]
     public void ToSearchContent_RemovesTitleHeading_ButKeepsTitleWordsInBody()
     {
