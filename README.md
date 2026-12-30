@@ -1,97 +1,54 @@
-# Corpus
+# Atomic
 
-**Corpus** is a local-first knowledge system that treats your markdown files as a **corpus**, not a wiki or note-taking app.
+**Turn a folder of plain Markdown into a deterministic knowledge graph and local MCP server for AI agents.**
 
-You write notes in your editor.
-Corpus derives intelligence from them.
+No vector database. No cloud sync. No proprietary lock-in.
 
-No cloud.
-No lock-in.
-No new text editor.
+[atomic.wiki](https://atomic.wiki) · [Quickstart](#getting-started) · [MCP & Claude Code](#using-atomic-with-claude-code) · [CLI Reference](#commands)
 
 ---
 
-## What Corpus Is
+## Why Atomic?
 
-Corpus is a tool for people who already write things down, but struggle to **find what matters later**.
+Most AI knowledge tools chop your notes into arbitrary chunks, stuff them into a vector database, and rely on probabilistic guessing to retrieve context.
 
-It provides:
+**Atomic treats your Markdown files as structured infrastructure.** You write plain `.md` files with standard `[[wiki-links]]` in any editor. Atomic builds a deterministic, link-aware search index and exposes it to **Claude Code, Cursor, and your terminal** via a fast, read-only MCP server.
 
-* Fast, ranked search over your notes, forgiving of word forms and typos
-* Link-aware relevance (what’s central vs incidental)
-* Links, backlinks, and related notes
-* Your notes as web pages to browse, generated from the same files
-* Deterministic, rebuildable indexes
-* A read-only [MCP](https://modelcontextprotocol.io) server, so AI clients like Claude Code can search and read your notes
-* A clear separation between *writing* and *understanding*
+- **Built for AI Agents:** Connect `atomic mcp` to Claude Code or Cursor so your agent can traverse links, check backlinks, and read exact context—without hallucinating over noisy vector chunks.
+- **Deterministic & Explainable:** Keyword matching (with stemming and typo tolerance) combined with link-authority ranking (`score = text × (1 + 0.3 × ln(1 + backlinks))`). The same query always produces the same result.
+- **Files Over Databases:** Your Markdown files are the single source of truth. Everything in `.atomic/` except your settings is derived and can be deleted and rebuilt from scratch at any time.
+- **Zero Network Calls:** Runs 100% locally. Atomic calls no external APIs, uses no embeddings, and never sends your notes off your machine.
+- **Instant Static Wiki:** Compile your graph into clean, browsable HTML pages straight from disk (`atomic site --open`) with broken-link and orphan detection.
 
-Corpus assumes:
+## What Atomic Is Not
 
-* Files are the source of truth
-* Intelligence is derived, not stored
-* You may delete all indexes and rebuild everything at any time
+Atomic is **not**:
 
----
+- A replacement for your text editor (keep using VS Code, Neovim, or Obsidian)
+- A cloud note-taking app or collaborative SaaS
+- A probabilistic RAG / vector-embedding pipeline
 
-## What Corpus Is Not
-
-Corpus is **not**:
-
-* A note-taking app
-* A replacement for your editor
-* A second-brain or productivity system
-* A collaborative wiki
-* A plugin platform
-
-If you want an all-in-one editor with live graph views, themes, and plugins, tools like Obsidian already do that well.
-
-Corpus is for people who want something **simpler, stricter, and more durable**.
-
----
-
-## Core Principles
-
-* **Local-first**
-  Corpus never sends your notes anywhere. It calls no AI model and makes no network calls. If you connect an AI client through `corpus mcp`, only that client reads your notes, and only the notes it asks for.
-
-* **Files over databases**
-  Markdown files are the source of truth. All derived data can be rebuilt.
-
-* **CLI-first**
-  The CLI defines behavior. Everything else (the MCP server, the HTML pages) is built on the same core.
-
-* **Deterministic behavior**
-  The same corpus and query produce the same results.
-
-* **Opinionated defaults**
-  Fewer knobs. Fewer surprises.
-
----
+If you want a heavy Electron app with themes and community plugins, Obsidian already does that well. **Atomic is for developers who want a fast, deterministic context engine that outlives any app.**
 
 ## Basic Workflow
 
-1. Write notes in your editor (VS Code, Neovim, etc.)
-2. Use simple wiki-style links: `[[event-sourcing]]`
-3. Index the corpus
-4. Search and navigate by relevance and links
-5. Open the right file directly in your editor
-
-Corpus never replaces your writing tools.
-It augments them.
+1. **Write** plain Markdown notes in your favorite editor using `[[wiki-links]]`
+2. **Index** the folder locally with `atomic index` (or `atomic watch`)
+3. **Query** from your terminal (`atomic search`) or let your AI agent traverse the graph via `atomic mcp`
 
 ---
 
 ## Getting Started
 
-> ⚠️ Corpus is under active development.
+> ⚠️ Atomic is under active development.
 
-Corpus installs as a [.NET tool](https://learn.microsoft.com/dotnet/core/tools/global-tools) that adds the `corpus` command. You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Atomic installs as a [.NET tool](https://learn.microsoft.com/dotnet/core/tools/global-tools) that adds the `atomic` command. You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 **From source:**
 
 ```bash
-git clone https://github.com/swilleylabs/corpus.git
-cd corpus
+git clone https://github.com/swilleylabs/atomic-wiki.git
+cd atomic-wiki
 scripts/install.sh
 ```
 
@@ -100,38 +57,38 @@ On Windows, run `pwsh scripts/install.ps1`. Run the script again to upgrade.
 **From NuGet**, once a release has been published there:
 
 ```bash
-dotnet tool install --global SwilleyLabs.Corpus
+dotnet tool install --global SwilleyLabs.Atomic
 ```
 
-Upgrade with `dotnet tool update --global SwilleyLabs.Corpus` and remove with `dotnet tool uninstall --global SwilleyLabs.Corpus`.
+Upgrade with `dotnet tool update --global SwilleyLabs.Atomic` and remove with `dotnet tool uninstall --global SwilleyLabs.Atomic`.
 
 Check it worked:
 
 ```bash
-corpus --version
+atomic --version
 ```
 
-If `corpus` isn't found, add `~/.dotnet/tools` to your `PATH`. If it says *You must install .NET to run this application* and you installed .NET with Homebrew, add `export DOTNET_ROOT="$(brew --prefix dotnet)/libexec"` to your shell profile. The install script checks both and tells you what to add.
+If `atomic` isn't found, add `~/.dotnet/tools` to your `PATH`. If it says *You must install .NET to run this application* and you installed .NET with Homebrew, add `export DOTNET_ROOT="$(brew --prefix dotnet)/libexec"` to your shell profile. The install script checks both and tells you what to add.
 
 ### Example
 
 ```bash
 cd ~/knowledge
-corpus init
+atomic init
 
-corpus new "Event Sourcing"
-corpus new "Use Event Hub"
+atomic new "Event Sourcing"
+atomic new "Use Event Hub"
 
-corpus index
+atomic index
 
-corpus search "event sourcing"
-corpus open 1
+atomic search "event sourcing"
+atomic open 1
 
-corpus backlinks event-sourcing
-corpus related event-sourcing
+atomic backlinks event-sourcing
+atomic related event-sourcing
 ```
 
-`corpus init` sets up the current folder. `corpus help` lists every command. `corpus open` opens a result in the editor named by `default_editor` in `.corpus/config.toml` (`code` by default).
+`atomic init` sets up the current folder. `atomic help` lists every command. `atomic open` opens a result in the editor named by `default_editor` in `.atomic/config.toml` (`code` by default).
 
 ---
 
@@ -139,31 +96,31 @@ corpus related event-sourcing
 
 | Command | What it does |
 |---|---|
-| `corpus init` | Make the current folder a corpus (creates `.corpus/`) |
-| `corpus new ["Title"]` | Create a note in the current folder, named after its title, and add it to search. Links and backlinks update on the next `corpus index` |
-| `corpus index [--force]` | Index new and changed notes, remove deleted ones, and rebuild the link graph. `--force` rebuilds everything |
-| `corpus search "query" [--explain]` | Top 5 matches. `--explain` shows how each score was calculated |
-| `corpus open <n>` | Open result `n` from the last list in your editor |
-| `corpus links <note \| n>` | A note's outgoing links, with broken and ambiguous ones flagged |
-| `corpus backlinks <note \| n>` | Notes that link to a note |
-| `corpus related <note \| n>` | Notes whose wording is most similar to a note |
-| `corpus watch [--site] [--limit <n>]` | Keep the index and link graph up to date as notes change. `--site` also rebuilds the `corpus site` pages. Never modifies notes |
-| `corpus doctor` | Check for problems (stale index, broken or ambiguous links, untitled notes, editor setup) and say how to fix each. Exits 1 if it finds any |
-| `corpus stats` | Overview: notes, words, tags, links, orphans, most-linked notes, and index status |
-| `corpus site [--open]` | Render your notes as web pages in `.corpus/site/` to browse. `--open` opens them in your browser |
-| `corpus mcp [--root <folder>]` | Run the read-only MCP server over stdio |
+| `atomic init` | Make the current folder a corpus (creates `.atomic/`) |
+| `atomic new ["Title"]` | Create a note in the current folder, named after its title, and add it to search. Links and backlinks update on the next `atomic index` |
+| `atomic index [--force]` | Index new and changed notes, remove deleted ones, and rebuild the link graph. `--force` rebuilds everything |
+| `atomic search "query" [--explain]` | Top 5 matches. `--explain` shows how each score was calculated |
+| `atomic open <n>` | Open result `n` from the last list in your editor |
+| `atomic links <note \| n>` | A note's outgoing links, with broken and ambiguous ones flagged |
+| `atomic backlinks <note \| n>` | Notes that link to a note |
+| `atomic related <note \| n>` | Notes whose wording is most similar to a note |
+| `atomic watch [--site] [--limit <n>]` | Keep the index and link graph up to date as notes change. `--site` also rebuilds the `atomic site` pages. Never modifies notes |
+| `atomic doctor` | Check for problems (stale index, broken or ambiguous links, untitled notes, editor setup) and say how to fix each. Exits 1 if it finds any |
+| `atomic stats` | Overview: notes, words, tags, links, orphans, most-linked notes, and index status |
+| `atomic site [--open]` | Render your notes as web pages in `.atomic/site/` to browse. `--open` opens them in your browser |
+| `atomic mcp [--root <folder>]` | Run the read-only MCP server over stdio |
 
-`<note>` can be a path, filename, title, or alias, matched the same way as `[[links]]`. A number picks from the last list printed by `search`, `links`, `backlinks`, or `related`, so `corpus open <n>` works after any of them.
+`<note>` can be a path, filename, title, or alias, matched the same way as `[[links]]`. A number picks from the last list printed by `search`, `links`, `backlinks`, or `related`, so `atomic open <n>` works after any of them.
 
 ---
 
 ## Notes and Links
 
-A note is any `.md` file under the corpus folder, except in `.corpus/` and `.git/`. Its title is its first `# Heading`.
+A note is any `.md` file under the corpus folder, except in `.atomic/` and `.git/`. Its title is its first `# Heading`.
 
 ### Front matter
 
-The first time `corpus index` sees a note without front matter, it adds some:
+The first time `atomic index` sees a note without front matter, it adds some:
 
 ```yaml
 ---
@@ -176,14 +133,14 @@ extra: {}
 ---
 ```
 
-Apart from creating notes with `corpus new`, this is the only time Corpus writes to your notes. `corpus watch` never does this, so it can't change a file while you're editing it; it indexes the note as it is, and the next `corpus index` adds the front matter. You can also add:
+Apart from creating notes with `atomic new`, this is the only time Atomic writes to your notes. `atomic watch` never does this, so it can't change a file while you're editing it; it indexes the note as it is, and the next `atomic index` adds the front matter. You can also add:
 
 * `tags: [architecture, Event Sourcing]` to make notes findable by tag
 * `aliases: [ES]` to give a note other names that links and commands can use
 
 ### Links
 
-Corpus supports wiki-style links:
+Atomic supports wiki-style links:
 
 ```md
 See [[event-sourcing]] for background.
@@ -200,9 +157,9 @@ Links are resolved deterministically. The first rule with a match wins:
 3. Path (`[[work/index]]`) or filename (`[[event-sourcing]]` matches `Event Sourcing.md`)
 4. Title
 
-Names match loosely: case, spaces, dashes, and underscores don't matter. If more than one note matches under the winning rule, the link is **ambiguous**: Corpus lists every candidate and never picks one for you. If nothing matches, the link is **broken**. `corpus index` reports both.
+Names match loosely: case, spaces, dashes, and underscores don't matter. If more than one note matches under the winning rule, the link is **ambiguous**: Atomic lists every candidate and never picks one for you. If nothing matches, the link is **broken**. `atomic index` reports both.
 
-The link graph is rebuilt from every note on each `corpus index`, so adding a note can fix a broken link in a note that didn't change.
+The link graph is rebuilt from every note on each `atomic index`, so adding a note can fix a broken link in a note that didn't change.
 
 ---
 
@@ -212,7 +169,7 @@ Search is keyword-based and runs entirely on your machine:
 
 * **Word forms:** `events` finds notes that say `event`, and `replaying` finds `replay`. Notes with your exact words still rank higher.
 * **Titles, headings, and tags count extra.** Section headings (`##` and below) and tags are searchable on their own.
-* **Typos:** when nothing matches, Corpus shows close spellings instead (`orleens` finds Orleans) and says so.
+* **Typos:** when nothing matches, Atomic shows close spellings instead (`orleens` finds Orleans) and says so.
 * **Query syntax:** quoted phrases, `AND` / `OR`, and field prefixes `Title:`, `Headings:`, `Tags:`, and `Body:` (capitalized, e.g. `Title:orleans`).
 
 Results are ranked by:
@@ -227,12 +184,12 @@ score = text score × (1 + 0.3 × ln(1 + backlinks))
 Backlinks count distinct linking notes and only reorder notes that already match, so a strong text match still wins. To see how each score was calculated, add `--explain`:
 
 ```bash
-corpus search "projections" --explain
+atomic search "projections" --explain
 # [1] Read Models  (0.14 · 5 backlinks)
 #     text 0.09 × links 1.54 (5 backlinks) = 0.14
 ```
 
-`corpus related <note>` finds notes that share a note's distinctive words, whether or not they link to it.
+`atomic related <note>` finds notes that share a note's distinctive words, whether or not they link to it.
 
 The goal is simple:
 
@@ -242,10 +199,10 @@ The goal is simple:
 
 ## Browsing Your Notes
 
-`corpus site` turns your notes into a set of web pages for reading in a browser:
+`atomic site` turns your notes into a set of web pages for reading in a browser:
 
 ```bash
-corpus site --open
+atomic site --open
 ```
 
 * **A page per note**, with `[[links]]` that work (including `[[note#heading]]`), plus the notes that link to it, related notes, and its tags
@@ -254,54 +211,56 @@ corpus site --open
 
 Broken and ambiguous links are marked in red; hover one to see why. Images and other files your notes link to load from where they are.
 
-The pages are plain HTML files in `.corpus/site/`, opened straight from disk with no server, in light or dark mode to match your system. They're for your own reading, so notes render as written, raw HTML included. `corpus site` only reads your notes and the index; run it again after `corpus index` to refresh the pages. Or run `corpus watch --site`, which rebuilds them each time you save a note, so refreshing the browser shows your latest edits.
+The pages are plain HTML files in `.atomic/site/`, opened straight from disk with no server, in light or dark mode to match your system. They're for your own reading, so notes render as written, raw HTML included. `atomic site` only reads your notes and the index; run it again after `atomic index` to refresh the pages. Or run `atomic watch --site`, which rebuilds them each time you save a note, so refreshing the browser shows your latest edits.
 
 ---
 
-## Using Corpus with Claude Code
+## Using Atomic with Claude Code
 
-`corpus mcp` runs a local, read-only MCP server, so Claude Code and Claude Desktop can search and read your notes:
+`atomic mcp` runs a local, read-only MCP server, so Claude Code and Claude Desktop can search and read your notes:
 
 ```bash
-claude mcp add --scope user corpus -- corpus mcp --root ~/knowledge
+claude mcp add --scope user atomic -- atomic mcp --root ~/knowledge
 ```
 
 MCP clients don't always load your shell profile. If the server doesn't start, use the full path to the command, and with Homebrew .NET pass `DOTNET_ROOT` too:
 
 ```bash
-claude mcp add --scope user --env DOTNET_ROOT="$(brew --prefix dotnet)/libexec" corpus -- ~/.dotnet/tools/corpus mcp --root ~/knowledge
+claude mcp add --scope user --env DOTNET_ROOT="$(brew --prefix dotnet)/libexec" atomic -- ~/.dotnet/tools/atomic mcp --root ~/knowledge
 ```
 
-Its tools never write anything: `search`, `read_note`, `links`, `backlinks`, `related_notes`, `list_notes`, and `corpus_info` (link health and whether the index is out of date). They read the existing index, so keep it current: run `corpus watch` alongside the server, or `corpus index` after editing.
+Its tools never write anything: `search`, `read_note`, `links`, `backlinks`, `related_notes`, `list_notes`, and `atomic_info` (link health and whether the index is out of date). They read the existing index, so keep it current: run `atomic watch` alongside the server, or `atomic index` after editing.
 
-The [Corpus plugin for Claude Code](plugins/corpus/README.md) adds skills on top of it:
+Atomic itself makes no network calls, but the AI client you connect reads the notes it asks for and may send their text to its model provider.
 
-* `/corpus:ask` answers questions from your notes, citing them
-* `/corpus:suggest-links` finds `[[links]]` a note is missing
-* `/corpus:capture` saves part of a conversation as a new, linked note
-* `/corpus:health` reports broken links, orphan notes, and a stale index
+The [Atomic plugin for Claude Code](plugins/atomic/README.md) adds skills on top of it:
+
+* `/atomic:ask` answers questions from your notes, citing them
+* `/atomic:suggest-links` finds `[[links]]` a note is missing
+* `/atomic:capture` saves part of a conversation as a new, linked note
+* `/atomic:health` reports broken links, orphan notes, and a stale index
 
 ---
 
-## What Corpus Stores
+## What Atomic Stores
 
-Everything Corpus derives lives in `.corpus/` and can be deleted and rebuilt with `corpus index --force`:
+Everything Atomic derives lives in `.atomic/` and can be deleted and rebuilt with `atomic index --force`:
 
 | Path | Contents |
 |---|---|
-| `.corpus/config.toml` | Settings (`default_editor`). Safe to edit |
-| `.corpus/index/` | The search index, `graph.json` (the link graph), and `format.txt` (index version) |
-| `.corpus/cache/` | The last result list, for `corpus open <n>` |
+| `.atomic/config.toml` | Settings (`default_editor`). Safe to edit |
+| `.atomic/index/` | The search index, `graph.json` (the link graph), and `format.txt` (index version) |
+| `.atomic/cache/` | The last result list, for `atomic open <n>` |
 
-When a new version of Corpus changes the index format, `corpus index` rebuilds it automatically.
+When a new version of Atomic changes the index format, `atomic index` rebuilds it automatically.
 
 ---
 
-## Why Corpus Exists
+## Why Atomic Exists
 
 Most note tools optimize for **writing**.
 
-Corpus optimizes for:
+Atomic optimizes for:
 
 * Recall after weeks or months
 * Re-entering a problem you already solved
@@ -319,10 +278,10 @@ Done:
 * Core CLI (`init`, `new`, `index`, `search`, `open`)
 * Fast incremental indexing
 * Deleted and renamed notes drop out of search on the next index
-* `corpus watch` re-indexes as you edit
+* `atomic watch` re-indexes as you edit
 * Health checks and an overview in the CLI (`doctor`, `stats`)
-* Installable as a .NET tool (`corpus` command)
-* Browse your notes as web pages (`corpus site`), kept current by `corpus watch --site`
+* Installable as a .NET tool (`atomic` command)
+* Browse your notes as web pages (`atomic site`), kept current by `atomic watch --site`
 * Link graph with backlinks, broken and ambiguous link reporting
 * Search that handles word forms and typos
 * Deterministic ranking with explainability
@@ -344,15 +303,15 @@ dotnet test
 
 From the repository root, these build the whole solution and run every test project. All you need is the .NET 10 SDK.
 
-To use the Corpus libraries from your own code, see [`examples/FileBasedApp`](examples/FileBasedApp/README.md): a single C# file that searches a corpus and follows its links.
+To use the Atomic libraries from your own code, see [`examples/FileBasedApp`](examples/FileBasedApp/README.md): a single C# file that searches a corpus and follows its links.
 
-**Releasing:** publishing a GitHub release runs the tests, then publishes the libraries and the `corpus` tool to NuGet at the release tag's version, and attaches the tool package to the release. Tags look like `v1.1.0`. NuGet already has 1.0.0, so use a higher version.
+**Releasing:** publishing a GitHub release runs the tests, then publishes the libraries and the `atomic` tool to NuGet at the release tag's version, and attaches the tool package to the release. Tags look like `v1.1.0`.
 
 ---
 
 ## Philosophy
 
-Corpus is built on a simple idea:
+Atomic is built on a simple idea:
 
 > **Notes are inert.
 > Knowledge emerges only when indexed, linked, and queried.**
@@ -361,13 +320,13 @@ Corpus is built on a simple idea:
 
 ## License
 
-Corpus is released under the [MIT License](LICENSE).
+Atomic is released under the [MIT License](LICENSE).
 
 ---
 
 ### Final note (important)
 
-Corpus is intentionally opinionated.
+Atomic is intentionally opinionated.
 
 If you want infinite customization, this may frustrate you.
 If you want something that still works years later, it may not.

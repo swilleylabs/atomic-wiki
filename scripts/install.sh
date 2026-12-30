@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the `corpus` command from this checkout and installs it as a global .NET tool.
+# Builds the `atomic` command from this checkout and installs it as a global .NET tool.
 # Run it again to upgrade. Needs the .NET 10 SDK.
 #
 #   scripts/install.sh
 #
-# Set CORPUS_TOOL_PATH to install into that folder instead of globally.
+# Set ATOMIC_TOOL_PATH to install into that folder instead of globally.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,14 +17,14 @@ if ! command -v dotnet >/dev/null 2>&1; then
     exit 1
 fi
 
-echo "Building corpus $version..."
+echo "Building atomic $version..."
 mkdir -p "$out"
-rm -f "$out"/SwilleyLabs.Corpus.*.nupkg
-dotnet pack "$repo/src/Corpus.Cli/Corpus.Cli.csproj" -c Release -o "$out" -p:Version="$version" --nologo -v quiet
+rm -f "$out"/SwilleyLabs.Atomic.*.nupkg
+dotnet pack "$repo/src/Atomic.Cli/Atomic.Cli.csproj" -c Release -o "$out" -p:Version="$version" --nologo -v quiet
 
-if [[ -n "${CORPUS_TOOL_PATH:-}" ]]; then
-    target=(--tool-path "$CORPUS_TOOL_PATH")
-    tools_dir="$CORPUS_TOOL_PATH"
+if [[ -n "${ATOMIC_TOOL_PATH:-}" ]]; then
+    target=(--tool-path "$ATOMIC_TOOL_PATH")
+    tools_dir="$ATOMIC_TOOL_PATH"
 else
     target=(--global)
     tools_dir="$HOME/.dotnet/tools"
@@ -32,7 +32,7 @@ fi
 
 # `update` installs the tool if it isn't installed yet; --allow-downgrade lets a local
 # build replace a newer published version.
-dotnet tool update "${target[@]}" --add-source "$out" SwilleyLabs.Corpus --version "$version" --allow-downgrade
+dotnet tool update "${target[@]}" --add-source "$out" SwilleyLabs.Atomic --version "$version" --allow-downgrade
 
 # The tool's launcher finds .NET in a few standard places or through DOTNET_ROOT.
 # Homebrew and some Linux packages install it elsewhere.
@@ -49,7 +49,7 @@ case "$runtime_dir" in
                 suggestion="\"\$(brew --prefix dotnet)/libexec\""
             fi
             echo
-            echo "note: .NET is installed in $runtime_dir, which the corpus launcher won't find on its own."
+            echo "note: .NET is installed in $runtime_dir, which the atomic launcher won't find on its own."
             echo "      Add this to your shell profile (~/.zshrc or ~/.bashrc):"
             echo "        export DOTNET_ROOT=$suggestion"
         fi
@@ -63,4 +63,10 @@ if [[ ":$PATH:" != *":$tools_dir:"* ]]; then
 fi
 
 echo
-echo "Installed. Check it with: corpus --version"
+# Run the installed command, pointing it at the runtime found above in case DOTNET_ROOT isn't set yet.
+installed="$(DOTNET_ROOT="${runtime_dir:-${DOTNET_ROOT:-}}" "$tools_dir/atomic" --version)"
+if [[ "$installed" != "atomic $version" ]]; then
+    echo "error: expected 'atomic $version' but the installed command reports '$installed'" >&2
+    exit 1
+fi
+echo "Installed $installed. Check it with: atomic --version"

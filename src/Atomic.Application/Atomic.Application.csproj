@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <PackageId>SwilleyLabs.Atomic.Application</PackageId>
+        <AssemblyName>Atomic.Application</AssemblyName>
+        <RootNamespace>Atomic.Application</RootNamespace>
+        <Authors>Robert Swilley</Authors>
+        <Description>Application-level services and orchestration for Atomic, implementing use cases that coordinate domain logic, indexing, and persistence without UI or infrastructure concerns.</Description>
+        <PackageProjectUrl>https://github.com/swilleylabs/atomic-wiki</PackageProjectUrl>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageTags>knowledge-base;notes;search;lucene;local-first;ddd;clean-architecture</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Atomic.Core\Atomic.Core.csproj" />
+      <ProjectReference Include="..\Atomic.Engine.Lucene\Atomic.Engine.Lucene.csproj" />
+      <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+    </ItemGroup>
+
+</Project>

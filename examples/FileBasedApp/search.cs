@@ -1,19 +1,19 @@
-﻿#:project ../../src/Corpus.Engine.Lucene/Corpus.Engine.Lucene.csproj
+﻿#:project ../../src/Atomic.Engine.Lucene/Atomic.Engine.Lucene.csproj
 // Lucene.Net relies on reflection, so don't compile ahead of time (the file-based app default).
 #:property PublishAot=false
 
-// Search a Corpus from a single C# file, using the Corpus libraries directly.
+// Search a corpus from a single C# file, using the Atomic libraries directly.
 //
 //   dotnet run examples/FileBasedApp/search.cs -- ~/knowledge "event sourcing"
 //
-// Read-only: it uses the index that `corpus index` (or `corpus watch`) keeps up to date.
+// Read-only: it uses the index that `atomic index` (or `atomic watch`) keeps up to date.
 
-using Corpus.Core;
-using Corpus.Core.IO;
-using Corpus.Core.Links;
-using Corpus.Core.Search;
-using Corpus.Engine.Lucene;
-using Console = System.Console; // Corpus.Core.IO has its own Console
+using Atomic.Core;
+using Atomic.Core.IO;
+using Atomic.Core.Links;
+using Atomic.Core.Search;
+using Atomic.Engine.Lucene;
+using Console = System.Console; // Atomic.Core.IO has its own Console
 
 if (args.Length < 2)
 {
@@ -27,10 +27,10 @@ var folder = args[0].StartsWith('~')
     : Path.GetFullPath(args[0]);
 var query = string.Join(' ', args[1..]);
 
-var corpus = fileSystem.FindCorpusRoot(folder);
+var corpus = fileSystem.FindAtomicRoot(folder);
 if (corpus is null)
 {
-    Console.Error.WriteLine($"No .corpus directory found from {folder}. Run `corpus init` there first.");
+    Console.Error.WriteLine($"No .atomic directory found from {folder}. Run `atomic init` there first.");
     return 3;
 }
 
@@ -38,11 +38,11 @@ var engine = new LuceneEngine(fileSystem);
 var graph = new LinkGraphStore(fileSystem).Load(corpus.IndexDir.Path);
 if (graph is null || engine.NeedsRebuild(corpus.IndexDir.Path))
 {
-    Console.Error.WriteLine("The corpus isn't indexed, or its index is out of date. Run `corpus index` first.");
+    Console.Error.WriteLine("The corpus isn't indexed, or its index is out of date. Run `atomic index` first.");
     return 6;
 }
 
-// The same ranking as `corpus search`: text relevance, boosted by backlinks.
+// The same ranking as `atomic search`: text relevance, boosted by backlinks.
 var results = SearchRanker.Rank(engine.Search(new SearchQuery(query), corpus.IndexDir.Path), graph)
     .Take(5)
     .ToList();
