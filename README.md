@@ -42,7 +42,61 @@ If you want a heavy Electron app with themes and community plugins, Obsidian alr
 
 > ⚠️ Atomic is under active development.
 
-Atomic installs as a [.NET tool](https://learn.microsoft.com/dotnet/core/tools/global-tools) that adds the `atomic` command. You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Atomic is a single `atomic` command. These installs need nothing else on your machine, not even .NET.
+
+**macOS and Linux:**
+
+```bash
+curl -fsSL https://atomic.wiki/install.sh | sh
+```
+
+This installs to `~/.local/bin`; set `ATOMIC_INSTALL_DIR` to use another folder. If `atomic` isn't found afterwards, add that folder to your `PATH`. The script tells you how.
+
+**Windows** (PowerShell):
+
+```powershell
+irm https://atomic.wiki/install.ps1 | iex
+```
+
+This installs to `%LOCALAPPDATA%\Programs\atomic` and adds it to your `PATH`.
+
+Both scripts download the latest release and verify its checksum. Run them again to upgrade.
+
+**Homebrew** (coming soon):
+
+```bash
+brew install swilleylabs/tap/atomic
+```
+
+**Direct download:** get the archive for your platform from [GitHub Releases](https://github.com/swilleylabs/atomic-wiki/releases/latest) and put `atomic` somewhere on your `PATH`. `checksums.txt` lists the SHA-256 of each one. The binaries aren't notarized by Apple, so if you download with a browser on macOS, run `xattr -d com.apple.quarantine atomic` once before using it.
+
+| Platform | Archive |
+|---|---|
+| macOS, Apple silicon | `atomic-osx-arm64.tar.gz` |
+| macOS, Intel | `atomic-osx-x64.tar.gz` |
+| Linux, x64 | `atomic-linux-x64.tar.gz` |
+| Linux, ARM64 | `atomic-linux-arm64.tar.gz` |
+| Windows, x64 | `atomic-win-x64.zip` |
+
+The Linux binaries need glibc, so they don't run on Alpine.
+
+Check it worked:
+
+```bash
+atomic --version
+```
+
+### Installing with .NET
+
+If you have the [.NET 10 SDK](https://dotnet.microsoft.com/download), you can install Atomic as a [.NET tool](https://learn.microsoft.com/dotnet/core/tools/global-tools) instead.
+
+**From NuGet**, once a release has been published there:
+
+```bash
+dotnet tool install --global SwilleyLabs.Atomic
+```
+
+Upgrade with `dotnet tool update --global SwilleyLabs.Atomic` and remove with `dotnet tool uninstall --global SwilleyLabs.Atomic`.
 
 **From source:**
 
@@ -54,21 +108,7 @@ scripts/install.sh
 
 On Windows, run `pwsh scripts/install.ps1`. Run the script again to upgrade.
 
-**From NuGet**, once a release has been published there:
-
-```bash
-dotnet tool install --global SwilleyLabs.Atomic
-```
-
-Upgrade with `dotnet tool update --global SwilleyLabs.Atomic` and remove with `dotnet tool uninstall --global SwilleyLabs.Atomic`.
-
-Check it worked:
-
-```bash
-atomic --version
-```
-
-If `atomic` isn't found, add `~/.dotnet/tools` to your `PATH`. If it says *You must install .NET to run this application* and you installed .NET with Homebrew, add `export DOTNET_ROOT="$(brew --prefix dotnet)/libexec"` to your shell profile. The install script checks both and tells you what to add.
+If `atomic` isn't found, add `~/.dotnet/tools` to your `PATH`. If it says *You must install .NET to run this application* and you installed .NET with Homebrew, add `export DOTNET_ROOT="$(brew --prefix dotnet)/libexec"` to your shell profile. `scripts/install.sh` checks both and tells you what to add.
 
 ### Example
 
@@ -223,7 +263,13 @@ The pages are plain HTML files in `.atomic/site/`, opened straight from disk wit
 claude mcp add --scope user atomic -- atomic mcp --root ~/knowledge
 ```
 
-MCP clients don't always load your shell profile. If the server doesn't start, use the full path to the command, and with Homebrew .NET pass `DOTNET_ROOT` too:
+MCP clients don't always load your shell profile. If the server doesn't start, use the full path to the command:
+
+```bash
+claude mcp add --scope user atomic -- ~/.local/bin/atomic mcp --root ~/knowledge
+```
+
+If you installed Atomic as a .NET tool and .NET with Homebrew, pass `DOTNET_ROOT` too:
 
 ```bash
 claude mcp add --scope user --env DOTNET_ROOT="$(brew --prefix dotnet)/libexec" atomic -- ~/.dotnet/tools/atomic mcp --root ~/knowledge
@@ -280,7 +326,7 @@ Done:
 * Deleted and renamed notes drop out of search on the next index
 * `atomic watch` re-indexes as you edit
 * Health checks and an overview in the CLI (`doctor`, `stats`)
-* Installable as a .NET tool (`atomic` command)
+* Standalone binaries for macOS, Linux, and Windows, also installable as a .NET tool
 * Browse your notes as web pages (`atomic site`), kept current by `atomic watch --site`
 * Link graph with backlinks, broken and ambiguous link reporting
 * Search that handles word forms and typos
@@ -305,7 +351,7 @@ From the repository root, these build the whole solution and run every test proj
 
 To use the Atomic libraries from your own code, see [`examples/FileBasedApp`](examples/FileBasedApp/README.md): a single C# file that searches a corpus and follows its links.
 
-**Releasing:** publishing a GitHub release runs the tests, then publishes the libraries and the `atomic` tool to NuGet at the release tag's version, and attaches the tool package to the release. Tags look like `v1.1.0`.
+**Releasing:** push a tag like `v1.1.0`. That runs the tests, builds the standalone binaries, creates the GitHub release with them attached, and publishes the libraries and the `atomic` tool to NuGet at the tag's version. Then update the Homebrew tap from [`packaging/homebrew/atomic.rb`](packaging/homebrew/atomic.rb).
 
 ---
 

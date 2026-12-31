@@ -36,3 +36,15 @@ jobs:
         for project in src/Atomic.Core src/Atomic.Engine.Lucene src/Atomic.Application src/Atomic.Cli; do
           dotnet pack "$project" -c Release -o ./nupkg -p:Version=0.0.0-ci
         done
+
+    # The standalone binary has to run without .NET or libicu installed.
+    - name: Standalone binary
+      run: |
+        dotnet publish src/Atomic.Cli -c Release -r linux-x64 -p:PublishSingleFile=true -p:Version=0.0.0-ci -o ./standalone
+        docker run --rm -v "$PWD/standalone:/atomic:ro" ubuntu:24.04 /atomic/atomic --version
+
+    - name: Install script syntax
+      run: |
+        sh -n site/install.sh
+        shellcheck site/install.sh
+        pwsh -NoProfile -Command '$e = $null; [void][Management.Automation.Language.Parser]::ParseFile("$PWD/site/install.ps1", [ref]$null, [ref]$e); if ($e) { $e; exit 1 }'

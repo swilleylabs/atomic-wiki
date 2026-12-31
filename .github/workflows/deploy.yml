@@ -1,8 +1,14 @@
 name: Main Deploy
 
-# Publishing a GitHub release (tag like v1.1.0) builds, tests, and publishes every
-# package at that version: the libraries and the `atomic` tool to nuget.org, and the
-# tool package as a release asset.
+# Pushing a tag like v1.1.0 releases that version:
+#   1. runs the tests and builds a standalone `atomic` binary for each platform
+#   2. creates the GitHub release with the binaries, checksums.txt, and the tool package
+#   3. publishes the libraries and the `atomic` tool to nuget.org
+#   4. runs the atomic.wiki install scripts against the new release
+#
+# The release is created only once every binary is built, so the install scripts never see
+# a latest release without downloads. Publishing a release on GitHub with a new tag works
+# too: that pushes the tag, and the files are added to the existing release.
 #
 # Publishing uses NuGet trusted publishing: no stored API key. GitHub signs a short-lived
 # OIDC token for this run, and nuget.org swaps it for an API key that lasts one hour.
@@ -12,18 +18,60 @@ name: Main Deploy
 # https://learn.microsoft.com/nuget/nuget-org/trusted-publishing
 
 on:
-  release:
-    types:
-      - published
+  push:
+    tags:
+      - 'v*'
 
 permissions:
-  contents: write # upload the tool package to the release
-  id-token: write # let NuGet/login request the OIDC token for trusted publishing
+  contents: read
 
 jobs:
-  publish_nuget:
-    name: Test, pack, and publish
+  test:
+    name: Test
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # v1.1.0 -> 1.1.0
+    - name: Version from release tag
+      id: version
+      run: |
+        version="${GITHUB_REF_NAME#v}"
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          echo "Release tag '$GITHUB_REF_NAME' isn't a version like v1.1.0" >&2
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Test
+      run: dotnet test atomic.slnx -c Release
+
+  # Each binary is built on its own platform so it can be run before it ships.
+  binaries:
+    name: Binary (${{ matrix.rid }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { rid: osx-arm64, os: macos-latest, archive: atomic-osx-arm64.tar.gz }
+          - { rid: osx-x64, os: macos-15-intel, archive: atomic-osx-x64.tar.gz }
+          - { rid: linux-x64, os: ubuntu-latest, archive: atomic-linux-x64.tar.gz }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm, archive: atomic-linux-arm64.tar.gz }
+          - { rid: win-x64, os: windows-latest, archive: atomic-win-x64.zip }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.test.outputs.version }}
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
@@ -33,18 +81,55 @@ jobs:
       with:
         dotnet-version: '10.0.x'
 
-    # v1.1.0 -> 1.1.0
-    - name: Version from release tag
-      run: |
-        version="${GITHUB_REF_NAME#v}"
-        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-          echo "Release tag '$GITHUB_REF_NAME' isn't a version like v1.1.0" >&2
-          exit 1
-        fi
-        echo "VERSION=$version" >> "$GITHUB_ENV"
+    - name: Publish
+      run: dotnet publish src/Atomic.Cli -c Release -r ${{ matrix.rid }} -p:PublishSingleFile=true -p:Version="$VERSION" -o out
 
-    - name: Test
-      run: dotnet test atomic.slnx -c Release
+    - name: Check it runs
+      run: |
+        version="$(./out/atomic --version | tr -d '\r')"
+        echo "$version"
+        [[ "$version" == "atomic $VERSION" ]]
+        ./out/atomic help
+
+    # The runners have libraries that a minimal Linux machine doesn't, such as libicu.
+    - name: Check it runs on bare Linux
+      if: runner.os == 'Linux'
+      run: docker run --rm -v "$PWD/out:/atomic:ro" ubuntu:24.04 /atomic/atomic --version
+
+    # Only the executable: publish also writes .pdb files.
+    - name: Package
+      if: runner.os != 'Windows'
+      run: tar -czf ${{ matrix.archive }} -C out atomic
+
+    - name: Package (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: Compress-Archive -Path out/atomic.exe -DestinationPath ${{ matrix.archive }}
+
+    - name: Keep the archive for the release
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.archive }}
+        path: ${{ matrix.archive }}
+        if-no-files-found: error
+
+  publish:
+    name: Release and publish
+    needs: [test, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its files
+      id-token: write # let NuGet/login request the OIDC token for trusted publishing
+    env:
+      VERSION: ${{ needs.test.outputs.version }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
 
     - name: Pack
       run: |
@@ -52,10 +137,32 @@ jobs:
           dotnet pack "$project" -c Release -o ./nupkg -p:Version="$VERSION"
         done
 
-    - name: Attach the tool package to the release
+    - name: Download the binaries
+      uses: actions/download-artifact@v4
+      with:
+        pattern: atomic-*
+        path: release
+        merge-multiple: true
+
+    - name: Checksums
+      working-directory: release
+      run: |
+        sha256sum atomic-*.tar.gz atomic-*.zip > checksums.txt
+        cat checksums.txt
+        [[ "$(wc -l < checksums.txt)" -eq 5 ]]
+
+    - name: Create the GitHub release
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release upload "$GITHUB_REF_NAME" "./nupkg/SwilleyLabs.Atomic.$VERSION.nupkg" --clobber
+      run: |
+        files=(release/* "nupkg/SwilleyLabs.Atomic.$VERSION.nupkg")
+        if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+        else
+          prerelease=()
+          if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --generate-notes "${prerelease[@]}"
+        fi
 
     # Right before pushing: the temporary key is only valid for an hour.
     - name: NuGet login (OIDC to temporary API key)
@@ -66,3 +173,34 @@ jobs:
 
     - name: Push all packages to NuGet
       run: dotnet nuget push "./nupkg/*.nupkg" --api-key ${{ steps.nuget_login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  # Prereleases are skipped because the scripts install the latest full release.
+  verify_installers:
+    name: Install script (${{ matrix.os }})
+    needs: [test, publish]
+    if: ${{ !contains(needs.test.outputs.version, '-') }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      EXPECTED: atomic ${{ needs.test.outputs.version }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install
+      if: runner.os != 'Windows'
+      run: |
+        sh < site/install.sh
+        [[ "$("$HOME/.local/bin/atomic" --version)" == "$EXPECTED" ]]
+
+    # Windows PowerShell 5.1, which every Windows machine has.
+    - name: Install (Windows)
+      if: runner.os == 'Windows'
+      shell: powershell
+      run: |
+        Get-Content -Raw site/install.ps1 | Invoke-Expression
+        $installed = & "$env:LOCALAPPDATA\Programs\atomic\atomic.exe" --version
+        if ($installed -ne $env:EXPECTED) { throw "Expected '$env:EXPECTED' but got '$installed'" }

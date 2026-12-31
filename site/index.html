@@ -211,6 +211,52 @@
       margin-bottom: 3rem;
     }
 
+    .install {
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 0.25rem;
+    }
+
+    .install-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .install-tab {
+      background: none;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font: 600 0.82rem var(--font-sans);
+      padding: 0.3rem 0.65rem;
+      cursor: pointer;
+    }
+
+    .install-tab:hover {
+      color: var(--text);
+    }
+
+    .install-tab[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .install-note {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    #installCmd {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
     .install-box {
       display: flex;
       align-items: center;
@@ -623,10 +669,19 @@
         </p>
 
         <div class="cta-row">
-          <div class="install-box">
-            <span class="install-prompt">$</span>
-            <code id="installCmd">dotnet tool install --global SwilleyLabs.Atomic</code>
-            <button class="copy-btn" id="copyBtn">Copy</button>
+          <div class="install">
+            <div class="install-tabs" role="group" aria-label="Install method">
+              <button class="install-tab" aria-pressed="true" data-cmd="curl -fsSL https://atomic.wiki/install.sh | sh" data-note="One self-contained binary. No .NET needed.">macOS / Linux</button>
+              <button class="install-tab" aria-pressed="false" data-prompt="&gt;" data-cmd="irm https://atomic.wiki/install.ps1 | iex" data-note="Run in PowerShell. No .NET needed.">Windows</button>
+              <button class="install-tab" aria-pressed="false" data-cmd="brew install swilleylabs/tap/atomic" data-note="Coming soon. Until then, use the macOS / Linux script.">Homebrew</button>
+              <button class="install-tab" aria-pressed="false" data-cmd="dotnet tool install --global SwilleyLabs.Atomic" data-note="Needs the .NET 10 SDK.">.NET</button>
+            </div>
+            <div class="install-box">
+              <span class="install-prompt" id="installPrompt">$</span>
+              <code id="installCmd">curl -fsSL https://atomic.wiki/install.sh | sh</code>
+              <button class="copy-btn" id="copyBtn">Copy</button>
+            </div>
+            <p class="install-note" id="installNote" aria-live="polite">One self-contained binary. No .NET needed.</p>
           </div>
           <a href="#workflow" class="btn-secondary">Quickstart</a>
           <a href="https://github.com/swilleylabs/atomic-wiki" target="_blank" rel="noopener" class="btn-secondary">View on GitHub &rarr;</a>
@@ -857,6 +912,15 @@ claude mcp add --scope user atomic   -- atomic mcp --root ~/knowledge</pre>
         }, 1800);
       });
     });
+
+    const installTabs = document.querySelectorAll('.install-tab');
+
+    installTabs.forEach(tab => tab.addEventListener('click', () => {
+      installTabs.forEach(t => t.setAttribute('aria-pressed', t === tab));
+      document.getElementById('installPrompt').textContent = tab.dataset.prompt || '$';
+      installCmd.textContent = tab.dataset.cmd;
+      document.getElementById('installNote').textContent = tab.dataset.note;
+    }));
 
     const themeToggle = document.getElementById('themeToggle');
     const root = document.documentElement;
