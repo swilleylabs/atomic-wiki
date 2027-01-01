@@ -62,7 +62,7 @@ This installs to `%LOCALAPPDATA%\Programs\atomic` and adds it to your `PATH`.
 
 Both scripts download the latest release and verify its checksum. Run them again to upgrade.
 
-**Homebrew** (coming soon):
+**Homebrew:**
 
 ```bash
 brew install swilleylabs/tap/atomic
@@ -90,7 +90,7 @@ atomic --version
 
 If you have the [.NET 10 SDK](https://dotnet.microsoft.com/download), you can install Atomic as a [.NET tool](https://learn.microsoft.com/dotnet/core/tools/global-tools) instead.
 
-**From NuGet**, once a release has been published there:
+**From NuGet:**
 
 ```bash
 dotnet tool install --global SwilleyLabs.Atomic

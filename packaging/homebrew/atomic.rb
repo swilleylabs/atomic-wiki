@@ -15,27 +15,26 @@
 class Atomic < Formula
   desc "Local-first search, links, and MCP server for Markdown notes"
   homepage "https://atomic.wiki"
-  version "VERSION_PLACEHOLDER"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/swilleylabs/atomic-wiki/releases/download/v#{version}/atomic-osx-arm64.tar.gz"
+      url "https://github.com/swilleylabs/atomic-wiki/releases/download/vVERSION_PLACEHOLDER/atomic-osx-arm64.tar.gz"
       sha256 "SHA256_OSX_ARM64"
     end
     on_intel do
-      url "https://github.com/swilleylabs/atomic-wiki/releases/download/v#{version}/atomic-osx-x64.tar.gz"
+      url "https://github.com/swilleylabs/atomic-wiki/releases/download/vVERSION_PLACEHOLDER/atomic-osx-x64.tar.gz"
       sha256 "SHA256_OSX_X64"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/swilleylabs/atomic-wiki/releases/download/v#{version}/atomic-linux-arm64.tar.gz"
+      url "https://github.com/swilleylabs/atomic-wiki/releases/download/vVERSION_PLACEHOLDER/atomic-linux-arm64.tar.gz"
       sha256 "SHA256_LINUX_ARM64"
     end
     on_intel do
-      url "https://github.com/swilleylabs/atomic-wiki/releases/download/v#{version}/atomic-linux-x64.tar.gz"
+      url "https://github.com/swilleylabs/atomic-wiki/releases/download/vVERSION_PLACEHOLDER/atomic-linux-x64.tar.gz"
       sha256 "SHA256_LINUX_X64"
     end
   end
